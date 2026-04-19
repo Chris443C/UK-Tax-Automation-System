@@ -1,0 +1,11 @@
+- id: "aws_uk"
+  name: "Amazon Web Services"
+  vat_number: "GB705327064"
+  default_category: "Software Subscription"
+  default_vat_treatment: "Standard" # Standard, Zero, Exempt, ReverseCharge
+  is_client: false
+
+- id: "client_acme"
+  name: "Acme Corp Ltd"
+  default_category: "Consulting Revenue"
+  is_client: true

@@ -1,0 +1,11 @@
+- transaction_id: "tx_20240101_001"
+  date: "2024-01-01"
+  amount: -45.00
+  currency: "GBP"
+  counterparty_id: "aws_uk"
+  description: "AWS Service Charges"
+  status: "reconciled"
+  match_id: "doc_inv_aws_99"
+  category: "Software"
+  vat_amount: 7.50
+  net_amount: 37.50

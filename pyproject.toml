@@ -1,0 +1,11 @@
+[project]
+name = "uk-accounting-tool"
+version = "0.1.0"
+dependencies = [
+    "pandas",
+    "pydantic",
+    "pyyaml",
+    "python-dotenv",
+    "pdfplumber",
+    "httpx"
+]

@@ -1,0 +1,12 @@
+vat:
+  - period: "2026-Q1"
+    deadline: "2026-05-07"
+    status: "open"
+    filed_date: null
+    hmrc_receipt: null
+
+corporation_tax:
+  - year_ending: "2026-03-31"
+    deadline_payment: "2027-01-01"
+    deadline_filing: "2027-03-31"
+    status: "open"

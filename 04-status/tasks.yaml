@@ -1,0 +1,11 @@
+- id: setup_hmrc_auth
+  title: "Configure HMRC MTD Credentials"
+  status: "pending"
+  priority: "high"
+  dependency: null
+
+- id: import_q1_csv
+  title: "Import Bank CSV for Jan-Mar"
+  status: "pending"
+  priority: "medium"
+  dependency: null

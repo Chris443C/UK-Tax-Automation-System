@@ -1,0 +1,28 @@
+{
+  "entity": {
+    "legal_name": "Example Ltd",
+    "trading_name": "Example",
+    "company_number": "",
+    "utr": "",
+    "vat_number": "",
+    "country": "UK",
+    "base_currency": "GBP",
+    "incorporation_date": "",
+    "accounting_reference_date": "",
+    "entity_type": "private_limited_company",
+    "vat_registered": false,
+    "payroll_enabled": false,
+    "companies_house_filing_required": true,
+    "corporation_tax_required": true
+  },
+  "contacts": {
+    "director_names": [],
+    "accountant_name": "",
+    "accountant_email": ""
+  },
+  "systems": {
+    "primary_email_provider": "microsoft_365",
+    "accounting_basis": "accrual",
+    "storage_mode": "local_first"
+  }
+}

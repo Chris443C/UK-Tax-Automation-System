@@ -1,0 +1,23 @@
+company:
+  name: "443 Cyber Consulting Limited"
+  registration_number: "12345678"
+  utr: "9876543210"
+  incorporation_date: "2024-05-12"
+  registered_office: "123 Business Way, London, EC1A 1BB"
+
+vat:
+  enabled: true
+  registration_number: "GB123456789"
+  scheme: "Standard" # Options: Standard, FlatRate, CashAccounting
+  filing_frequency: "Quarterly"
+  stagger_group: 1 # Period ends March, June, Sept, Dec
+
+payroll:
+  enabled: false
+  paye_reference: "123/AB456"
+  accounts_office_reference: "123PQ4567890X"
+
+accounting:
+  year_end_day: 31
+  year_end_month: 3
+  currency: "GBP"
