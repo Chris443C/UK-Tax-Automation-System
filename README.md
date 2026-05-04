@@ -19,8 +19,9 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `12` Ingestion quality improvements: `Completed` (May 4, 2026)
 - `13` Document automation expansion: `Completed` (May 4, 2026)
 - `14` HMRC VAT integration: `Completed` (May 4, 2026, offline scaffolding)
-- `15` Year-end pack expansion: `In progress`
-- `16-18` Later backlog items: `Pending`
+- `15` Year-end pack expansion: `Completed` (May 4, 2026)
+- `16` Payroll support: `In progress`
+- `17-18` Later backlog items: `Pending`
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -112,6 +113,11 @@ python -m uk_accounting hmrc-vat-status
 python -m uk_accounting hmrc-vat-submit --obligation-id hmrc-q1-2026 --submitted-by operator --confirm
 ```
 
+Year-end pack:
+```powershell
+python -m uk_accounting year-end-pack
+```
+
 List transactions:
 ```powershell
 python -m uk_accounting list-transactions --limit 50
@@ -148,4 +154,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `15`: expand year-end accountant pack outputs (director loan/dividend/fixed-asset/year-end question packs).
+- Item `16`: add payroll support intake and evidence tracking with reminder/review scaffolding.

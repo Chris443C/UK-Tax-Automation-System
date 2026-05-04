@@ -1,0 +1,1 @@
+"""Year-end pack generation."""

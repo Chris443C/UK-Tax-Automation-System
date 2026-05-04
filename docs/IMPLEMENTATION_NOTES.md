@@ -421,3 +421,31 @@
 
 ### Notes
 - Integration remains intentionally offline-safe and does not require live HMRC credentials.
+
+## 2026-05-04 - Backlog Item 15
+
+### Scope
+- Added year-end accountant pack expansion outputs.
+
+### Code Changes
+- Added year-end pack module:
+  - `src/uk_accounting/engine/year_end/pack.py`
+  - director loan register export
+  - dividend register export
+  - fixed asset schedule export
+  - year-end question pack
+  - corporation tax visibility summary
+- Added CLI command:
+  - `year-end-pack`
+- Added tests:
+  - `tests/test_year_end_pack.py`
+  - `tests/test_cli_year_end_pack.py`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_year_end_pack.py tests/test_cli_year_end_pack.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Year-end outputs are file-based and local-first, aligned with existing export workflows.

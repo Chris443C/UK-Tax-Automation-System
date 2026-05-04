@@ -40,6 +40,7 @@ from uk_accounting.engine.review_queue.layer import (
     update_review_case_status,
 )
 from uk_accounting.engine.hmrc.vat_integration import hmrc_vat_status, submit_vat_return, sync_hmrc_vat_obligations
+from uk_accounting.engine.year_end.pack import build_year_end_pack
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
 from uk_accounting.storage.repositories import import_transaction_batch
@@ -138,6 +139,11 @@ def build_parser() -> argparse.ArgumentParser:
     vat_submit.add_argument("--obligation-id", required=True, help="VAT obligation ID.")
     vat_submit.add_argument("--submitted-by", required=True, help="Operator identity for audit trail.")
     vat_submit.add_argument("--confirm", action="store_true", help="Explicit confirmation flag required for submission.")
+    year_end = subparsers.add_parser("year-end-pack", help="Generate year-end accountant pack outputs.")
+    year_end.add_argument(
+        "--output-dir",
+        help="Optional output directory override. Defaults to <workspace>/05-deliverables/year-end.",
+    )
 
     return parser
 
@@ -597,6 +603,16 @@ def command_hmrc_vat_submit(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_year_end_pack(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    output_dir = Path(args.output_dir).resolve() if args.output_dir else settings.workspace / "05-deliverables" / "year-end"
+    outputs = build_year_end_pack(settings.db_path, output_dir)
+    payload = {"output_dir": str(output_dir), "outputs": outputs}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -669,6 +685,9 @@ def main() -> int:
 
     if args.command == "hmrc-vat-submit":
         return command_hmrc_vat_submit(args)
+
+    if args.command == "year-end-pack":
+        return command_year_end_pack(args)
 
     parser.print_help()
     return 1

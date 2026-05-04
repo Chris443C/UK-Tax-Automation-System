@@ -18,8 +18,9 @@ This backlog orders the remaining work by dependency and MVP value. The aim is t
 - `12` Improve ingestion quality: `Completed` (May 4, 2026)
 - `13` Expand document automation: `Completed` (May 4, 2026)
 - `14` HMRC VAT integration: `Completed` (May 4, 2026, offline scaffolding)
-- `15` Year-end pack expansion: `In progress`
-- `16` to `18`: `Pending`
+- `15` Year-end pack expansion: `Completed` (May 4, 2026)
+- `16` Payroll support: `In progress`
+- `17` to `18`: `Pending`
 
 ## MVP Critical
 
