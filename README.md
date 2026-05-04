@@ -22,7 +22,7 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `15` Year-end pack expansion: `Completed` (May 4, 2026)
 - `16` Payroll support: `Completed` (May 4, 2026)
 - `17` Sole trader / MTD IT mode: `Completed` (May 4, 2026)
-- `18` Advanced automation: `In progress`
+- `18` Advanced automation: `Completed` (May 4, 2026)
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -168,4 +168,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `18`: add advanced automation scaffolding (anomaly/rule-suggestion/connector readiness workflows).
+- MVP and prioritized backlog items `01` through `18` are complete.

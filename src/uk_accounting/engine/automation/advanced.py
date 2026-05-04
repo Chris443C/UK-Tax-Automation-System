@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from statistics import median
+from typing import Any
+
+from uk_accounting.storage.sqlite import connection
+
+
+def open_banking_connector_status() -> list[dict[str, str]]:
+    return [
+        {"provider": "open_banking_mock", "status": "not_connected", "mode": "offline_scaffold"},
+        {"provider": "manual_import", "status": "active", "mode": "local"},
+    ]
+
+
+def run_anomaly_scan(db_path: str | Path) -> dict[str, Any]:
+    with connection(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT transaction_id, booking_date, amount_minor, description, counterparty_name
+            FROM normalized_transaction
+            WHERE status = 'active'
+            ORDER BY booking_date ASC
+            """
+        ).fetchall()
+
+    if not rows:
+        return {"signals_created": 0, "signals": []}
+
+    magnitudes = [abs(int(row["amount_minor"])) for row in rows]
+    baseline = median(magnitudes) if magnitudes else 0
+    threshold = max(1000, int(baseline * 3))
+
+    signals: list[dict[str, Any]] = []
+    with connection(db_path) as conn:
+        with conn:
+            for row in rows:
+                amount_minor = int(row["amount_minor"])
+                if abs(amount_minor) < threshold:
+                    continue
+                signal_id = f"signal_auto_{row['transaction_id']}"
+                message = f"Amount {amount_minor} exceeds anomaly threshold {threshold}."
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO signal (
+                        signal_id,
+                        severity,
+                        signal_type,
+                        entity_type,
+                        entity_id,
+                        message
+                    ) VALUES (?, 'high', 'anomaly_amount_outlier', 'transaction', ?, ?)
+                    """,
+                    (signal_id, row["transaction_id"], message),
+                )
+                signals.append(
+                    {
+                        "signal_id": signal_id,
+                        "transaction_id": row["transaction_id"],
+                        "amount_minor": amount_minor,
+                        "threshold_minor": threshold,
+                    }
+                )
+
+    return {"signals_created": len(signals), "signals": signals}
+
+
+def suggest_reference_matches(db_path: str | Path) -> list[dict[str, Any]]:
+    with connection(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT transaction_id, reference, description
+            FROM normalized_transaction
+            WHERE status = 'active'
+            ORDER BY booking_date ASC, transaction_id ASC
+            """
+        ).fetchall()
+
+    suggestions: list[dict[str, Any]] = []
+    seen_descriptions: dict[str, str] = {}
+    for row in rows:
+        description = (row["description"] or "").strip().lower()
+        reference = (row["reference"] or "").strip()
+        if not description or not reference:
+            continue
+        if description in seen_descriptions and seen_descriptions[description] != reference:
+            suggestions.append(
+                {
+                    "description": description,
+                    "existing_reference": seen_descriptions[description],
+                    "candidate_reference": reference,
+                    "transaction_id": row["transaction_id"],
+                }
+            )
+        else:
+            seen_descriptions[description] = reference
+    return suggestions
+
+
+def generate_accountant_question_pack(db_path: str | Path, output_dir: str | Path) -> dict[str, str]:
+    with connection(db_path) as conn:
+        unresolved_cases = conn.execute(
+            """
+            SELECT review_case_id, issue_type, title, entity_type, entity_id
+            FROM review_case
+            WHERE status IN ('open', 'in_progress')
+            ORDER BY created_at ASC
+            """
+        ).fetchall()
+
+    questions = []
+    for row in unresolved_cases:
+        questions.append(
+            {
+                "question": f"Please review {row['issue_type']} for {row['entity_type']}:{row['entity_id']}.",
+                "source_review_case_id": row["review_case_id"],
+                "title": row["title"],
+            }
+        )
+
+    output_root = Path(output_dir).resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+    output_path = output_root / "accountant_questions.json"
+    output_path.write_text(json.dumps({"questions": questions}, indent=2) + "\n", encoding="utf-8")
+
+    return {"question_pack": str(output_path)}

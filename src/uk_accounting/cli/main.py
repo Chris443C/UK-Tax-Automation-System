@@ -43,6 +43,12 @@ from uk_accounting.engine.hmrc.vat_integration import hmrc_vat_status, submit_va
 from uk_accounting.engine.year_end.pack import build_year_end_pack
 from uk_accounting.engine.payroll.support import ensure_fps_eps_reminders, import_payroll_csv, payroll_review_summary
 from uk_accounting.engine.sole_trader.mtd_it import enable_sole_trader_mode, prepare_mtd_it_updates
+from uk_accounting.engine.automation.advanced import (
+    generate_accountant_question_pack,
+    open_banking_connector_status,
+    run_anomaly_scan,
+    suggest_reference_matches,
+)
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
 from uk_accounting.storage.repositories import import_transaction_batch
@@ -162,6 +168,14 @@ def build_parser() -> argparse.ArgumentParser:
     mtd_prepare.add_argument(
         "--output-dir",
         help="Optional output directory override. Defaults to <workspace>/05-deliverables/year-end/mtd-it.",
+    )
+    subparsers.add_parser("automation-open-banking-status", help="Show open banking connector scaffold status.")
+    subparsers.add_parser("automation-anomaly-scan", help="Run anomaly detection scan and signal generation.")
+    subparsers.add_parser("automation-reference-suggestions", help="Generate smarter reference match suggestions.")
+    question_pack = subparsers.add_parser("automation-question-pack", help="Generate accountant question pack from open review cases.")
+    question_pack.add_argument(
+        "--output-dir",
+        help="Optional output directory override. Defaults to <workspace>/05-deliverables/accountant-pack.",
     )
 
     return parser
@@ -683,6 +697,38 @@ def command_mtd_it_prepare(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_automation_open_banking_status() -> int:
+    payload = {"connectors": open_banking_connector_status()}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_automation_anomaly_scan() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    payload = run_anomaly_scan(settings.db_path)
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_automation_reference_suggestions() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    suggestions = suggest_reference_matches(settings.db_path)
+    payload = {"count": len(suggestions), "suggestions": suggestions}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_automation_question_pack(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    output_dir = Path(args.output_dir).resolve() if args.output_dir else settings.workspace / "05-deliverables" / "accountant-pack"
+    payload = generate_accountant_question_pack(settings.db_path, output_dir)
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -773,6 +819,18 @@ def main() -> int:
 
     if args.command == "mtd-it-prepare":
         return command_mtd_it_prepare(args)
+
+    if args.command == "automation-open-banking-status":
+        return command_automation_open_banking_status()
+
+    if args.command == "automation-anomaly-scan":
+        return command_automation_anomaly_scan()
+
+    if args.command == "automation-reference-suggestions":
+        return command_automation_reference_suggestions()
+
+    if args.command == "automation-question-pack":
+        return command_automation_question_pack(args)
 
     parser.print_help()
     return 1

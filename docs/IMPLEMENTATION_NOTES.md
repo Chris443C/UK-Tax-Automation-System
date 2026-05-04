@@ -507,3 +507,33 @@
 
 ### Notes
 - MTD IT updates are currently local summary artifacts and do not submit to external systems.
+
+## 2026-05-04 - Backlog Item 18
+
+### Scope
+- Added advanced automation scaffolding for anomaly detection, reference suggestions, connector readiness, and accountant question-pack generation.
+
+### Code Changes
+- Added advanced automation module:
+  - `src/uk_accounting/engine/automation/advanced.py`
+  - open banking connector status scaffold
+  - anomaly scan with signal generation
+  - smarter reference suggestion helper
+  - accountant question-pack generation from open review cases
+- Added CLI commands:
+  - `automation-open-banking-status`
+  - `automation-anomaly-scan`
+  - `automation-reference-suggestions`
+  - `automation-question-pack`
+- Added tests:
+  - `tests/test_advanced_automation.py`
+  - `tests/test_cli_advanced_automation.py`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_advanced_automation.py tests/test_cli_advanced_automation.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Advanced automation remains transparent and local/offline by default.
