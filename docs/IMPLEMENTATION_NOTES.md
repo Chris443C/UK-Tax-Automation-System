@@ -330,3 +330,36 @@
 
 ### Notes
 - Dashboard data is local and query-based, aligned to offline-safe operations.
+
+## 2026-05-04 - Backlog Item 12
+
+### Scope
+- Improved ingestion robustness with adapter presets, delimiter/date flexibility, and deduplication controls.
+
+### Code Changes
+- Added adapter presets:
+  - `src/uk_accounting/engine/ingestion/adapters.py`
+  - supports `lloyds`, `barclays`, and `semicolon_generic`
+- Extended CSV mapping/ingestion:
+  - `amount` or split `amount_in`/`amount_out` support
+  - delimiter-aware parsing
+  - multi-format date parsing (`format1|format2|...`)
+  - in-file duplicate row filtering by import fingerprint
+- Added cross-import dedup logic in repository batch import:
+  - skips normalized inserts when fingerprint already exists
+- Updated CLI import validation and adapter support:
+  - `--adapter`
+  - `--amount-in`, `--amount-out`
+  - strict mapping validation compatible with adapter mode
+- Added ingestion-quality tests:
+  - `tests/test_ingestion_quality.py`
+  - updated negative-path CLI expectations
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_ingestion_quality.py tests/test_csv_import_and_query.py tests/test_cli_validation.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Deduplication uses `import_fingerprint` to prevent duplicate normalized rows across repeated imports.

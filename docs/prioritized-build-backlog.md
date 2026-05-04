@@ -15,8 +15,9 @@ This backlog orders the remaining work by dependency and MVP value. The aim is t
 - `09` Build exports: `Completed` (May 4, 2026)
 - `10` Build review queue layer: `Completed` (May 4, 2026)
 - `11` Add operational dashboards: `Completed` (May 4, 2026)
-- `12` Improve ingestion quality: `In progress`
-- `13` to `18`: `Pending`
+- `12` Improve ingestion quality: `Completed` (May 4, 2026)
+- `13` Expand document automation: `In progress`
+- `14` to `18`: `Pending`
 
 ## MVP Critical
 

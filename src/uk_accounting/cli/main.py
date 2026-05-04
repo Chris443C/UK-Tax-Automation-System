@@ -18,6 +18,7 @@ from uk_accounting.engine.categorisation.counterparty_rules import (
     list_counterparty_rules,
     upsert_counterparty_rule,
 )
+from uk_accounting.engine.ingestion.adapters import get_adapter_mapping, list_supported_adapters
 from uk_accounting.engine.dashboards.operations import (
     export_browser,
     filing_status_dashboard,
@@ -52,17 +53,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     import_csv = subparsers.add_parser("import-csv", help="Import a CSV file into raw_transaction and normalized_transaction.")
     import_csv.add_argument("csv_path", help="Path to the CSV file.")
-    import_csv.add_argument("--booking-date", required=True, help="CSV column name for booking date.")
-    import_csv.add_argument("--amount", required=True, help="CSV column name for amount.")
-    import_csv.add_argument("--currency", required=True, help="CSV column name for currency.")
+    import_csv.add_argument("--booking-date", help="CSV column name for booking date.")
+    import_csv.add_argument("--amount", help="CSV column name for amount.")
+    import_csv.add_argument("--amount-in", help="CSV column name for inflow amount (optional adapter mode).")
+    import_csv.add_argument("--amount-out", help="CSV column name for outflow amount (optional adapter mode).")
+    import_csv.add_argument("--currency", help="CSV column name for currency.")
     import_csv.add_argument("--description", help="CSV column name for description.")
     import_csv.add_argument("--reference", help="CSV column name for reference.")
     import_csv.add_argument("--counterparty-name", help="CSV column name for counterparty name.")
     import_csv.add_argument("--value-date", help="CSV column name for value date.")
     import_csv.add_argument("--balance-after", help="CSV column name for balance after transaction.")
+    import_csv.add_argument("--adapter", choices=list_supported_adapters(), help="Optional bank CSV adapter preset.")
     import_csv.add_argument("--source-account-id", default="default_account", help="Logical source account ID.")
     import_csv.add_argument("--source-account-type", default="bank", help="Logical source account type.")
-    import_csv.add_argument("--date-format", default="%Y-%m-%d", help="Python datetime format for date columns.")
+    import_csv.add_argument(
+        "--date-format",
+        default=None,
+        help="Python datetime format for date columns. Supports multiple formats separated by '|'.",
+    )
 
     list_tx = subparsers.add_parser("list-transactions", help="List imported normalized transactions.")
     list_tx.add_argument("--limit", type=int, default=50, help="Maximum number of transactions to return.")
@@ -151,33 +159,88 @@ def _normalize_mapping_value(column_name: str, value: str | None, *, required: b
 
 
 def validate_csv_mapping_inputs(args: argparse.Namespace) -> CsvMapping:
-    booking_date = _normalize_mapping_value("booking_date", args.booking_date, required=True)
-    amount = _normalize_mapping_value("amount", args.amount, required=True)
-    currency = _normalize_mapping_value("currency", args.currency, required=True)
-    description = _normalize_mapping_value("description", args.description, required=False)
-    reference = _normalize_mapping_value("reference", args.reference, required=False)
-    counterparty_name = _normalize_mapping_value("counterparty_name", args.counterparty_name, required=False)
-    value_date = _normalize_mapping_value("value_date", args.value_date, required=False)
-    balance_after = _normalize_mapping_value("balance_after", args.balance_after, required=False)
+    adapter_name = getattr(args, "adapter", None)
+    adapter_mapping = get_adapter_mapping(adapter_name) if adapter_name else None
 
-    assigned_columns = [
+    booking_date = _normalize_mapping_value(
+        "booking_date",
+        getattr(args, "booking_date", None) or (adapter_mapping.booking_date if adapter_mapping else None),
+        required=True,
+    )
+    amount = _normalize_mapping_value(
+        "amount",
+        getattr(args, "amount", None) or (adapter_mapping.amount if adapter_mapping else None),
+        required=False,
+    )
+    explicit_amount = getattr(args, "amount", None)
+    if explicit_amount is not None and not explicit_amount.strip():
+        raise ValueError("Mapping for 'amount' cannot be blank.")
+    amount_in = _normalize_mapping_value(
+        "amount_in",
+        getattr(args, "amount_in", None) or (adapter_mapping.amount_in if adapter_mapping else None),
+        required=False,
+    )
+    amount_out = _normalize_mapping_value(
+        "amount_out",
+        getattr(args, "amount_out", None) or (adapter_mapping.amount_out if adapter_mapping else None),
+        required=False,
+    )
+    currency = _normalize_mapping_value(
+        "currency",
+        getattr(args, "currency", None) or (adapter_mapping.currency if adapter_mapping else None),
+        required=True,
+    )
+    description = _normalize_mapping_value(
+        "description",
+        getattr(args, "description", None) or (adapter_mapping.description if adapter_mapping else None),
+        required=False,
+    )
+    reference = _normalize_mapping_value(
+        "reference",
+        getattr(args, "reference", None) or (adapter_mapping.reference if adapter_mapping else None),
+        required=False,
+    )
+    counterparty_name = _normalize_mapping_value(
+        "counterparty_name",
+        getattr(args, "counterparty_name", None) or (adapter_mapping.counterparty_name if adapter_mapping else None),
+        required=False,
+    )
+    value_date = _normalize_mapping_value(
+        "value_date",
+        getattr(args, "value_date", None) or (adapter_mapping.value_date if adapter_mapping else None),
+        required=False,
+    )
+    balance_after = _normalize_mapping_value(
+        "balance_after",
+        getattr(args, "balance_after", None) or (adapter_mapping.balance_after if adapter_mapping else None),
+        required=False,
+    )
+    date_format = getattr(args, "date_format", None) or (adapter_mapping.date_format if adapter_mapping else "%Y-%m-%d")
+    delimiter = adapter_mapping.delimiter if adapter_mapping else None
+
+    if not amount and not (amount_in and amount_out):
+        raise ValueError("Provide either --amount or both --amount-in and --amount-out (or use --adapter).")
+
+    strict_unique_columns = [
         booking_date,
         amount,
+        amount_in,
+        amount_out,
         currency,
-        description,
         reference,
-        counterparty_name,
         value_date,
         balance_after,
     ]
-    active_columns = [column for column in assigned_columns if column is not None]
+    active_columns = [column for column in strict_unique_columns if column is not None]
     if len(active_columns) != len(set(active_columns)):
         raise ValueError("CSV mappings contain duplicate source columns. Each mapping must reference a distinct CSV column.")
 
     return CsvMapping(
         booking_date=booking_date,
-        amount=amount,
         currency=currency,
+        amount=amount,
+        amount_in=amount_in,
+        amount_out=amount_out,
         description=description,
         reference=reference,
         counterparty_name=counterparty_name,
@@ -185,7 +248,8 @@ def validate_csv_mapping_inputs(args: argparse.Namespace) -> CsvMapping:
         balance_after=balance_after,
         source_account_id=args.source_account_id,
         source_account_type=args.source_account_type,
-        date_format=args.date_format,
+        date_format=date_format,
+        delimiter=delimiter,
     )
 
 
@@ -195,12 +259,14 @@ def validate_csv_mapping_columns(csv_path: str | Path, mapping: CsvMapping) -> N
         raise FileNotFoundError(f"CSV file not found: {path}")
 
     with path.open("r", encoding="utf-8-sig", newline="") as csv_file:
-        reader = csv.DictReader(csv_file)
+        reader = csv.DictReader(csv_file, delimiter=mapping.delimiter or ",")
         headers = reader.fieldnames or []
 
     mapped_columns = [
         mapping.booking_date,
         mapping.amount,
+        mapping.amount_in,
+        mapping.amount_out,
         mapping.currency,
         mapping.description,
         mapping.reference,

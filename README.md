@@ -16,8 +16,9 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `09` Exports: `Completed` (May 4, 2026)
 - `10` Review queue layer: `Completed` (May 4, 2026)
 - `11` Operational dashboards: `Completed` (May 4, 2026)
-- `12` Ingestion quality improvements: `In progress`
-- `13-18` Later backlog items: `Pending`
+- `12` Ingestion quality improvements: `Completed` (May 4, 2026)
+- `13` Document automation expansion: `In progress`
+- `14-18` Later backlog items: `Pending`
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -109,6 +110,7 @@ python -m uk_accounting list-transactions --limit 50
 
 ## Supported Import Formats
 - CSV transaction imports via explicit column mapping (`import-csv`)
+- Adapter-based imports (`--adapter lloyds|barclays|semicolon_generic`)
 - Local document intake for PDF/image files (`intake-documents`)
 
 ## Current Feature Status
@@ -136,4 +138,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `12`: improve ingestion quality with stronger parsing/deduplication and bank-format adapter groundwork.
+- Item `13`: expand document automation with field extraction enhancements and confidence scoring.

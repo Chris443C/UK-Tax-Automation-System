@@ -97,6 +97,24 @@ def import_transaction_batch(
     inserted_normalized = 0
 
     with connection(db_path) as conn:
+        existing_fingerprints: set[str] = set()
+        batch_fingerprints = {
+            item["normalized"].get("import_fingerprint")
+            for item in records
+            if item["normalized"].get("import_fingerprint")
+        }
+        if batch_fingerprints:
+            placeholders = ",".join("?" for _ in batch_fingerprints)
+            rows = conn.execute(
+                f"""
+                SELECT import_fingerprint
+                FROM normalized_transaction
+                WHERE import_fingerprint IN ({placeholders})
+                """,
+                list(batch_fingerprints),
+            ).fetchall()
+            existing_fingerprints = {row[0] for row in rows if row[0]}
+
         with conn:
             for item in records:
                 raw = item["raw"]
@@ -127,6 +145,10 @@ def import_transaction_batch(
                 )
                 if conn.total_changes > before:
                     inserted_raw += 1
+
+                fingerprint = normalized.get("import_fingerprint")
+                if fingerprint and fingerprint in existing_fingerprints:
+                    continue
 
                 before = conn.total_changes
                 conn.execute(
@@ -175,6 +197,8 @@ def import_transaction_batch(
                 )
                 if conn.total_changes > before:
                     inserted_normalized += 1
+                    if fingerprint:
+                        existing_fingerprints.add(fingerprint)
 
     return {
         "records_received": len(records),

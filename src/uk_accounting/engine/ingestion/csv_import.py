@@ -27,8 +27,10 @@ PENCE = Decimal("0.01")
 @dataclass(slots=True)
 class CsvMapping:
     booking_date: str
-    amount: str
     currency: str
+    amount: str | None = None
+    amount_in: str | None = None
+    amount_out: str | None = None
     description: str | None = None
     reference: str | None = None
     counterparty_name: str | None = None
@@ -37,6 +39,7 @@ class CsvMapping:
     source_account_id: str = "default_account"
     source_account_type: str = "bank"
     date_format: str = "%Y-%m-%d"
+    delimiter: str | None = None
 
 
 def sha256_text(value: str) -> str:
@@ -72,7 +75,13 @@ def make_import_fingerprint(
 
 
 def parse_date(value: str, date_format: str) -> str:
-    return datetime.strptime(value.strip(), date_format).date().isoformat()
+    formats = [fmt.strip() for fmt in date_format.split("|") if fmt.strip()]
+    for fmt in formats:
+        try:
+            return datetime.strptime(value.strip(), fmt).date().isoformat()
+        except ValueError:
+            continue
+    raise ValueError(f"Unable to parse date '{value}' with formats: {', '.join(formats)}")
 
 
 def parse_amount(value: str) -> Decimal:
@@ -126,7 +135,18 @@ def import_csv_transactions(
     records: list[dict[str, Any]] = []
 
     with path.open("r", encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
+        sample = f.read(4096)
+        f.seek(0)
+        if mapping.delimiter:
+            reader = csv.DictReader(f, delimiter=mapping.delimiter)
+        else:
+            try:
+                dialect = csv.Sniffer().sniff(sample, delimiters=",;|\t")
+                reader = csv.DictReader(f, dialect=dialect)
+            except csv.Error:
+                reader = csv.DictReader(f)
+
+        seen_fingerprints: set[str] = set()
         for idx, row in enumerate(reader, start=1):
             row_json = json.dumps(row, sort_keys=True, ensure_ascii=False)
             raw_transaction_id = make_raw_transaction_id(str(path), idx, row_json)
@@ -138,7 +158,12 @@ def import_csv_transactions(
                 if mapping.value_date and row.get(mapping.value_date)
                 else None
             )
-            amount = parse_amount(row[mapping.amount])
+            if mapping.amount:
+                amount = parse_amount(row[mapping.amount])
+            else:
+                inflow = parse_amount(row.get(mapping.amount_in, "0") or "0") if mapping.amount_in else Decimal("0")
+                outflow = parse_amount(row.get(mapping.amount_out, "0") or "0") if mapping.amount_out else Decimal("0")
+                amount = inflow - outflow
             currency = row[mapping.currency].strip()
             description = row.get(mapping.description, "").strip() if mapping.description else ""
             reference = row.get(mapping.reference, "").strip() if mapping.reference else ""
@@ -161,6 +186,9 @@ def import_csv_transactions(
                 description=description,
                 reference=reference,
             )
+            if import_fingerprint in seen_fingerprints:
+                continue
+            seen_fingerprints.add(import_fingerprint)
 
             raw_record = {
                 "raw_transaction_id": raw_transaction_id,

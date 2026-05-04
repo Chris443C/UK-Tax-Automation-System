@@ -11,9 +11,7 @@ from uk_accounting.engine.ingestion.csv_import import CsvMapping, import_csv_tra
 
 def test_cli_rejects_missing_required_csv_mapping_args(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "argv", ["uk_accounting", "import-csv", "sample.csv"])
-    with pytest.raises(SystemExit) as exc:
-        cli_main()
-    assert exc.value.code == 2
+    assert cli_main() == 2
 
 
 def test_cli_rejects_invalid_direction_choice() -> None:
