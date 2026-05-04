@@ -205,3 +205,33 @@
 
 ### Notes
 - Matching remains deterministic and review-first: unresolved/suggested outputs are preserved for operator review.
+
+## 2026-05-04 - Backlog Item 08
+
+### Scope
+- Implemented deterministic transaction categorisation and VAT treatment pipeline with explicit rule precedence.
+
+### Code Changes
+- Added categorisation engine:
+  - `src/uk_accounting/engine/categorisation/vat.py`
+  - counterparty rules
+  - keyword rules
+  - fallback category and review-required handling
+  - VAT component calculations and VAT entry persistence
+  - VAT summary output aggregation
+- Added CLI commands:
+  - `categorise-vat`
+  - `vat-summary`
+- Added tests:
+  - `tests/test_categorisation_vat.py`
+  - `tests/test_cli_categorisation_vat.py`
+  - rule match, precedence, fallback/review, VAT mapping, summary output coverage
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_categorisation_vat.py tests/test_cli_categorisation_vat.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Uncertain categorisation paths resolve to review-required fallback (`mixed_review` VAT treatment).

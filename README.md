@@ -12,8 +12,8 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `05` CLI validation hardening: `Completed` (May 4, 2026)
 - `06` Document intake: `Completed` (May 4, 2026)
 - `07` Matching pipeline: `Completed` (May 4, 2026)
-- `08` Categorisation and VAT treatment: `In progress`
-- `09` Exports: `Pending`
+- `08` Categorisation and VAT treatment: `Completed` (May 4, 2026)
+- `09` Exports: `In progress`
 - `10-18` Later backlog items: `Pending`
 
 ## Setup
@@ -80,6 +80,12 @@ python -m uk_accounting list-unmatched-transactions
 python -m uk_accounting list-unmatched-documents
 ```
 
+Run categorisation and VAT:
+```powershell
+python -m uk_accounting categorise-vat
+python -m uk_accounting vat-summary
+```
+
 List transactions:
 ```powershell
 python -m uk_accounting list-transactions --limit 50
@@ -92,7 +98,7 @@ python -m uk_accounting list-transactions --limit 50
 ## Current Feature Status
 - Document intake: local intake foundation implemented (scan/hash/register/PDF+OCR hooks)
 - Matching: deterministic matching pipeline with confidence and unresolved handling implemented
-- Categorisation and VAT: not implemented yet (backlog item 8)
+- Categorisation and VAT: deterministic counterparty/keyword/fallback rules with VAT summary implemented
 - Exports: not implemented yet (backlog item 9)
 
 ## Security and Privacy Notes
@@ -111,4 +117,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `08`: implement deterministic categorisation and VAT treatment with explicit precedence and review-required fallbacks.
+- Item `09`: generate accountant-ready exports including VAT pack, accountant pack, transaction CSV, and unresolved-item reporting.

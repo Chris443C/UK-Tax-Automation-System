@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+from uk_accounting.engine.categorisation.vat import run_categorisation_and_vat, vat_summary
 from uk_accounting.engine.documents.intake import ingest_documents
 from uk_accounting.engine.ingestion.csv_import import CsvMapping, import_csv_transactions
 from uk_accounting.engine.matching.pipeline import (
@@ -60,6 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("match-documents", help="Run deterministic document-to-transaction matching.")
     subparsers.add_parser("list-unmatched-transactions", help="List transactions with no matched document.")
     subparsers.add_parser("list-unmatched-documents", help="List documents with no matched transaction.")
+    subparsers.add_parser("categorise-vat", help="Run deterministic categorisation and VAT treatment.")
+    subparsers.add_parser("vat-summary", help="Show VAT treatment summary totals.")
 
     return parser
 
@@ -272,6 +275,30 @@ def command_list_unmatched_documents() -> int:
     return 0
 
 
+def command_categorise_vat() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    result = run_categorisation_and_vat(settings.db_path)
+    payload = {
+        **result,
+        "db_path": str(settings.db_path),
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_vat_summary() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    rows = vat_summary(settings.db_path)
+    payload = {
+        "count": len(rows),
+        "summary": rows,
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -296,6 +323,12 @@ def main() -> int:
 
     if args.command == "list-unmatched-documents":
         return command_list_unmatched_documents()
+
+    if args.command == "categorise-vat":
+        return command_categorise_vat()
+
+    if args.command == "vat-summary":
+        return command_vat_summary()
 
     parser.print_help()
     return 1
