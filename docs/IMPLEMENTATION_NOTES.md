@@ -137,3 +137,40 @@
 
 ### Notes
 - Invalid limits no longer risk returning unbounded transaction sets.
+
+## 2026-05-04 - Backlog Item 06
+
+### Scope
+- Added local document intake foundation with hashing, registration, metadata capture, and extraction hooks.
+
+### Code Changes
+- Added document intake module:
+  - `src/uk_accounting/engine/documents/intake.py`
+  - supported file scanning
+  - SHA-256 source hashing
+  - duplicate detection by source hash
+  - PDF text extraction support (`pdfplumber` when available)
+  - OCR hook interface for image-based documents
+  - extracted text persistence in workspace normalized docs path
+- Added repository helpers:
+  - `find_document_by_source_hash`
+  - `insert_document`
+  - `insert_document_extraction`
+- Added CLI command:
+  - `intake-documents` with optional `--intake-dir`
+- Added tests:
+  - `tests/test_document_intake.py`
+  - scan/registration/hash/duplicate coverage
+  - PDF and OCR hook mocking
+  - missing/unsupported file handling
+  - no raw extracted text leakage in results
+  - CLI command behavior
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_document_intake.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- OCR remains optional and safely mockable for offline default tests.

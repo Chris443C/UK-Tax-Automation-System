@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+from uk_accounting.engine.documents.intake import ingest_documents
 from uk_accounting.engine.ingestion.csv_import import CsvMapping, import_csv_transactions
 from uk_accounting.engine.query.transactions import list_transactions
 from uk_accounting.settings import load_settings
@@ -44,6 +45,12 @@ def build_parser() -> argparse.ArgumentParser:
     list_tx.add_argument("--limit", type=int, default=50, help="Maximum number of transactions to return.")
     list_tx.add_argument("--period", help="Optional period filter, e.g. 2026-Q2.")
     list_tx.add_argument("--direction", choices=["inflow", "outflow", "neutral"], help="Optional direction filter.")
+
+    intake_docs = subparsers.add_parser("intake-documents", help="Ingest document files from an intake directory.")
+    intake_docs.add_argument(
+        "--intake-dir",
+        help="Optional path override for intake directory. Defaults to <workspace>/01-intake.",
+    )
 
     return parser
 
@@ -206,6 +213,20 @@ def command_list_transactions(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_intake_documents(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    intake_dir = Path(args.intake_dir).resolve() if args.intake_dir else (settings.workspace / "01-intake")
+    result = ingest_documents(intake_dir, settings.workspace, settings.db_path)
+    payload = {
+        "intake_dir": str(intake_dir),
+        **result,
+        "db_path": str(settings.db_path),
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -218,6 +239,9 @@ def main() -> int:
 
     if args.command == "list-transactions":
         return command_list_transactions(args)
+
+    if args.command == "intake-documents":
+        return command_intake_documents(args)
 
     parser.print_help()
     return 1

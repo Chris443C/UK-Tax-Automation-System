@@ -181,3 +181,85 @@ def import_transaction_batch(
         "raw_inserted": inserted_raw,
         "normalized_inserted": inserted_normalized,
     }
+
+
+def find_document_by_source_hash(source_hash: str, db_path: str | Path | None = None) -> dict[str, Any] | None:
+    with connection(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT
+                document_id,
+                source_hash,
+                source_path,
+                original_filename
+            FROM document
+            WHERE source_hash = ?
+            LIMIT 1
+            """,
+            (source_hash,),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def insert_document(record: dict[str, Any], db_path: str | Path | None = None) -> None:
+    with connection(db_path) as conn:
+        with conn:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO document (
+                    document_id,
+                    source_path,
+                    source_hash,
+                    source_type,
+                    original_filename,
+                    media_type,
+                    imported_at,
+                    document_class,
+                    language,
+                    page_count,
+                    ocr_required,
+                    status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record["document_id"],
+                    record["source_path"],
+                    record["source_hash"],
+                    record["source_type"],
+                    record.get("original_filename"),
+                    record.get("media_type"),
+                    record.get("imported_at"),
+                    record.get("document_class", "unknown"),
+                    record.get("language"),
+                    record.get("page_count"),
+                    int(bool(record.get("ocr_required", False))),
+                    record.get("status", "active"),
+                ),
+            )
+
+
+def insert_document_extraction(record: dict[str, Any], db_path: str | Path | None = None) -> None:
+    with connection(db_path) as conn:
+        with conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO document_extraction (
+                    extraction_id,
+                    document_id,
+                    extractor_version,
+                    extracted_at,
+                    confidence_overall,
+                    extracted_text_path,
+                    review_required
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record["extraction_id"],
+                    record["document_id"],
+                    record.get("extractor_version"),
+                    record.get("extracted_at"),
+                    record.get("confidence_overall"),
+                    record.get("extracted_text_path"),
+                    int(bool(record.get("review_required", False))),
+                ),
+            )

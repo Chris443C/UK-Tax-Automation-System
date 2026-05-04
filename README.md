@@ -10,8 +10,8 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `03` Real test coverage: `Completed` (May 4, 2026)
 - `04` Monetary precision hardening: `Completed` (May 4, 2026)
 - `05` CLI validation hardening: `Completed` (May 4, 2026)
-- `06` Document intake: `In progress`
-- `07` Matching pipeline: `Pending`
+- `06` Document intake: `Completed` (May 4, 2026)
+- `07` Matching pipeline: `In progress`
 - `08` Categorisation and VAT treatment: `Pending`
 - `09` Exports: `Pending`
 - `10-18` Later backlog items: `Pending`
@@ -68,6 +68,11 @@ Import CSV:
 python -m uk_accounting import-csv .\tests\fixtures\sample.csv --booking-date booking_date --amount amount --currency currency --description description --reference reference
 ```
 
+Ingest documents:
+```powershell
+python -m uk_accounting intake-documents
+```
+
 List transactions:
 ```powershell
 python -m uk_accounting list-transactions --limit 50
@@ -75,9 +80,10 @@ python -m uk_accounting list-transactions --limit 50
 
 ## Supported Import Formats
 - CSV transaction imports via explicit column mapping (`import-csv`)
+- Local document intake for PDF/image files (`intake-documents`)
 
 ## Current Feature Status
-- Document intake: not implemented yet (backlog item 6)
+- Document intake: local intake foundation implemented (scan/hash/register/PDF+OCR hooks)
 - Matching: not implemented yet (backlog item 7)
 - Categorisation and VAT: not implemented yet (backlog item 8)
 - Exports: not implemented yet (backlog item 9)
@@ -98,4 +104,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `06`: add local document intake with hashing, metadata/provenance capture, PDF extraction, and safe OCR hook scaffolding.
+- Item `07`: build deterministic transaction-document matching with confidence and unresolved-case views.
