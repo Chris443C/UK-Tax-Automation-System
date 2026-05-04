@@ -16,7 +16,7 @@ import csv
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -102,7 +102,7 @@ def import_csv_transactions(
         raise FileNotFoundError(f"CSV file not found: {path}")
 
     source_hash = sha256_file(path)
-    imported_at = datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+    imported_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
     records: list[dict[str, Any]] = []
 

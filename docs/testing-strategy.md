@@ -1,0 +1,31 @@
+# Testing Strategy
+
+## Objectives
+- Provide deterministic regression coverage for MVP-visible behaviors.
+- Keep tests local-first and offline-safe.
+- Use synthetic fixtures only.
+
+## Current Coverage
+- Settings and path resolution (`UK_ACCOUNTING_WORKSPACE`, `UK_ACCOUNTING_DB_PATH`)
+- Migration execution and idempotency
+- Workspace bootstrap creation and idempotency
+- CSV import parsing and normalization path
+- Transaction query output with filters
+- End-to-end CSV ingestion into SQLite through migration + CLI import path
+- Negative-path CLI behavior and missing/invalid input handling
+- Source-tree import hygiene for canonical package usage
+
+## Fixture Policy
+- Use synthetic fixtures in `tests/fixtures/`.
+- Do not commit real financial data, statements, invoices, or receipts.
+
+## Commands
+```powershell
+python -m pytest -q
+python -m compileall src migrations tests
+python -m pip_audit
+```
+
+## Scope Boundaries
+- External integrations (HMRC/Open Banking/OCR providers) remain out of default tests unless mocked.
+- Network access is not required for standard regression suite execution.

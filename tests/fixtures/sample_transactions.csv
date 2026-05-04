@@ -1,0 +1,4 @@
+booking_date,amount,currency,description,reference,counterparty_name,value_date,balance_after
+2026-01-15,1000.00,GBP,Client payment,INV-1001,Acme Client Ltd,2026-01-15,5000.00
+2026-02-20,-250.75,GBP,Software subscription,SUB-2002,Tools Vendor Ltd,2026-02-20,4749.25
+2026-04-01,-50.00,GBP,Bank fee,FEE-APR,Example Bank,2026-04-01,4699.25

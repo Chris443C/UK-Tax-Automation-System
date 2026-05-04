@@ -7,8 +7,8 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 ## Implementation Status (Prioritized Backlog)
 - `01` Configuration and migrations consistency: `Completed` (May 4, 2026)
 - `02` Source tree consolidation: `Completed` (May 4, 2026)
-- `03` Real test coverage: `In progress`
-- `04` Monetary precision hardening: `Pending`
+- `03` Real test coverage: `Completed` (May 4, 2026)
+- `04` Monetary precision hardening: `In progress`
 - `05` CLI validation hardening: `Pending`
 - `06` Document intake: `Pending`
 - `07` Matching pipeline: `Pending`
@@ -100,4 +100,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `03`: expand real regression test coverage for settings, migration, bootstrap, CSV import, query output, negative paths, and end-to-end SQLite ingestion.
+- Item `04`: replace float money handling with exact decimal-safe representation across import, storage, query, and export paths.

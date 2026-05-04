@@ -1,26 +1,13 @@
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
 
 import pytest
 
+from tests.helpers import load_migrate_module
 from uk_accounting.cli.main import command_health
 from uk_accounting.settings import ensure_db_parent, load_settings
-
-ROOT = Path(__file__).resolve().parents[1]
-MIGRATE_PATH = ROOT / "migrations" / "migrate.py"
-
-
-def load_migrate_module():
-    spec = importlib.util.spec_from_file_location("uk_accounting_migrate", MIGRATE_PATH)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Unable to load migration module from {MIGRATE_PATH}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
 
 def clear_path_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("UK_ACCOUNTING_WORKSPACE", raising=False)

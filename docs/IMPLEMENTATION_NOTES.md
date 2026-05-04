@@ -55,3 +55,30 @@
 
 ### Notes
 - `pip_audit` findings unchanged from item 01 and tracked in review notes.
+
+## 2026-05-04 - Backlog Item 03
+
+### Scope
+- Expanded regression coverage for core MVP behaviors and failure paths.
+- Added deterministic end-to-end SQLite ingestion test from synthetic CSV.
+- Added migration idempotency and workspace bootstrap coverage.
+
+### Code Changes
+- Added fixture: `tests/fixtures/sample_transactions.csv`.
+- Added helper: `tests/helpers.py` for migration module loading.
+- Added tests:
+  - `tests/test_workspace_bootstrap.py`
+  - `tests/test_migrations.py`
+  - `tests/test_csv_import_and_query.py`
+  - `tests/test_cli_negative_paths.py`
+- Refactored `tests/test_backlog_item_01_configuration.py` to use shared helper.
+- Updated CSV importer to use timezone-aware UTC timestamp generation.
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_workspace_bootstrap.py tests/test_migrations.py tests/test_csv_import_and_query.py tests/test_cli_negative_paths.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Test suite now covers settings, migration, workspace bootstrap, CSV import, transaction queries, end-to-end ingestion, and negative-path CLI behavior.
