@@ -17,8 +17,9 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `10` Review queue layer: `Completed` (May 4, 2026)
 - `11` Operational dashboards: `Completed` (May 4, 2026)
 - `12` Ingestion quality improvements: `Completed` (May 4, 2026)
-- `13` Document automation expansion: `In progress`
-- `14-18` Later backlog items: `Pending`
+- `13` Document automation expansion: `Completed` (May 4, 2026)
+- `14` HMRC VAT integration: `In progress (offline scaffolding only)`
+- `15-18` Later backlog items: `Pending`
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -115,6 +116,7 @@ python -m uk_accounting list-transactions --limit 50
 
 ## Current Feature Status
 - Document intake: local intake foundation implemented (scan/hash/register/PDF+OCR hooks)
+- Document automation: invoice/receipt field extraction with confidence scoring implemented
 - Matching: deterministic matching pipeline with confidence and unresolved handling implemented
 - Categorisation and VAT: deterministic counterparty/keyword/fallback rules with VAT summary implemented
 - Exports: accountant-ready pack generation implemented (VAT pack, accountant pack, CSV, overview, unresolved report)
@@ -138,4 +140,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `13`: expand document automation with field extraction enhancements and confidence scoring.
+- Item `14`: build offline-safe HMRC VAT integration scaffolding (obligations/status workflow without live credentials).

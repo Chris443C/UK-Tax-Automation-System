@@ -6,11 +6,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Callable
 
+from uk_accounting.engine.documents.automation import extract_document_fields
 from uk_accounting.storage.repositories import (
     find_document_by_source_hash,
     insert_document,
     insert_document_extraction,
 )
+from uk_accounting.storage.sqlite import connection
 
 SUPPORTED_DOCUMENT_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 OCR_DOCUMENT_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
@@ -123,6 +125,7 @@ def ingest_documents(
                 extracted_text = ocr_extractor(source_path)
 
             if extracted_text:
+                extracted_fields = extract_document_fields(extracted_text, source_path.name)
                 extracted_path = store_extracted_text(workspace_path, document_id, extracted_text)
                 insert_document_extraction(
                     {
@@ -130,12 +133,26 @@ def ingest_documents(
                         "document_id": document_id,
                         "extractor_version": extractor_version,
                         "extracted_at": now_iso,
-                        "confidence_overall": None,
+                        "supplier_name": extracted_fields.supplier_name,
+                        "invoice_number": extracted_fields.invoice_number,
+                        "invoice_date": extracted_fields.invoice_date,
+                        "net_amount": extracted_fields.net_amount,
+                        "vat_amount": extracted_fields.vat_amount,
+                        "gross_amount": extracted_fields.gross_amount,
+                        "currency": extracted_fields.currency,
+                        "confidence_overall": extracted_fields.confidence_overall,
                         "extracted_text_path": str(extracted_path),
+                        "confidence_fields_json": extracted_fields.confidence_fields_json,
                         "review_required": False,
                     },
                     db_path=db_path,
                 )
+                with connection(db_path) as conn:
+                    with conn:
+                        conn.execute(
+                            "UPDATE document SET document_class = ? WHERE document_id = ?",
+                            (extracted_fields.document_class, document_id),
+                        )
 
             registered += 1
         except Exception:

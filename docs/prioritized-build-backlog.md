@@ -16,8 +16,9 @@ This backlog orders the remaining work by dependency and MVP value. The aim is t
 - `10` Build review queue layer: `Completed` (May 4, 2026)
 - `11` Add operational dashboards: `Completed` (May 4, 2026)
 - `12` Improve ingestion quality: `Completed` (May 4, 2026)
-- `13` Expand document automation: `In progress`
-- `14` to `18`: `Pending`
+- `13` Expand document automation: `Completed` (May 4, 2026)
+- `14` HMRC VAT integration: `In progress`
+- `15` to `18`: `Pending`
 
 ## MVP Critical
 

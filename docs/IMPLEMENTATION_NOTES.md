@@ -363,3 +363,31 @@
 
 ### Notes
 - Deduplication uses `import_fingerprint` to prevent duplicate normalized rows across repeated imports.
+
+## 2026-05-04 - Backlog Item 13
+
+### Scope
+- Expanded document automation with field extraction and confidence scoring.
+
+### Code Changes
+- Added extraction automation module:
+  - `src/uk_accounting/engine/documents/automation.py`
+  - invoice/receipt-focused regex extraction
+  - date/amount normalization
+  - per-field confidence payload and overall confidence score
+- Updated intake pipeline:
+  - extraction fields persisted into `document_extraction`
+  - document class updates based on extracted signals
+- Extended extraction repository writes to include invoice/supplier/amount/currency/confidence fields.
+- Added tests:
+  - `tests/test_document_automation.py`
+  - extraction correctness, receipt parsing, confidence scoring, and intake integration persistence
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_document_automation.py tests/test_document_intake.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Automation remains deterministic and transparent; confidence metadata supports downstream review prioritization.
