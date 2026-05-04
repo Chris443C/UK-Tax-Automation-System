@@ -41,6 +41,7 @@ from uk_accounting.engine.review_queue.layer import (
 )
 from uk_accounting.engine.hmrc.vat_integration import hmrc_vat_status, submit_vat_return, sync_hmrc_vat_obligations
 from uk_accounting.engine.year_end.pack import build_year_end_pack
+from uk_accounting.engine.payroll.support import ensure_fps_eps_reminders, import_payroll_csv, payroll_review_summary
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
 from uk_accounting.storage.repositories import import_transaction_batch
@@ -144,6 +145,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--output-dir",
         help="Optional output directory override. Defaults to <workspace>/05-deliverables/year-end.",
     )
+    payroll_import = subparsers.add_parser("payroll-import-csv", help="Import payroll records from CSV.")
+    payroll_import.add_argument("csv_path", help="Path to payroll CSV file.")
+    payroll_reminders = subparsers.add_parser("payroll-reminders", help="Ensure FPS/EPS reminder obligations for a period.")
+    payroll_reminders.add_argument("--period-key", required=True, help="Period key in YYYY-MM format.")
+    subparsers.add_parser("payroll-review-summary", help="Summarize payroll evidence and review-case status.")
 
     return parser
 
@@ -613,6 +619,30 @@ def command_year_end_pack(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_payroll_import_csv(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    result = import_payroll_csv(args.csv_path, settings.db_path)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def command_payroll_reminders(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    result = ensure_fps_eps_reminders(settings.db_path, args.period_key)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def command_payroll_review_summary() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    result = payroll_review_summary(settings.db_path)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -688,6 +718,15 @@ def main() -> int:
 
     if args.command == "year-end-pack":
         return command_year_end_pack(args)
+
+    if args.command == "payroll-import-csv":
+        return command_payroll_import_csv(args)
+
+    if args.command == "payroll-reminders":
+        return command_payroll_reminders(args)
+
+    if args.command == "payroll-review-summary":
+        return command_payroll_review_summary()
 
     parser.print_help()
     return 1

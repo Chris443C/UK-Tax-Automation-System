@@ -449,3 +449,35 @@
 
 ### Notes
 - Year-end outputs are file-based and local-first, aligned with existing export workflows.
+
+## 2026-05-04 - Backlog Item 16
+
+### Scope
+- Added payroll intake and reminder/review support scaffolding.
+
+### Code Changes
+- Added payroll migration:
+  - `migrations/sql/005_payroll_support.sql`
+- Added payroll engine:
+  - `src/uk_accounting/engine/payroll/support.py`
+  - CSV payroll intake
+  - PAYE/NIC evidence-status classification
+  - payroll review-case creation
+  - FPS/EPS reminder obligation generation
+  - payroll review summary
+- Added CLI commands:
+  - `payroll-import-csv`
+  - `payroll-reminders`
+  - `payroll-review-summary`
+- Added tests:
+  - `tests/test_payroll_support.py`
+  - `tests/test_cli_payroll_support.py`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_payroll_support.py tests/test_cli_payroll_support.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Payroll support is local/offline and intentionally scoped to foundational evidence/reminder workflows.

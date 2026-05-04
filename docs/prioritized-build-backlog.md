@@ -19,8 +19,9 @@ This backlog orders the remaining work by dependency and MVP value. The aim is t
 - `13` Expand document automation: `Completed` (May 4, 2026)
 - `14` HMRC VAT integration: `Completed` (May 4, 2026, offline scaffolding)
 - `15` Year-end pack expansion: `Completed` (May 4, 2026)
-- `16` Payroll support: `In progress`
-- `17` to `18`: `Pending`
+- `16` Payroll support: `Completed` (May 4, 2026)
+- `17` Sole trader / MTD IT mode: `In progress`
+- `18` Advanced automation: `Pending`
 
 ## MVP Critical
 
