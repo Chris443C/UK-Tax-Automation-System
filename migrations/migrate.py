@@ -1,26 +1,34 @@
+from __future__ import annotations
+
+import argparse
 import sqlite3
+import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = ROOT / "workspace" / "data" / "app.db"
+SRC_DIR = ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from uk_accounting.settings import ensure_db_parent, resolve_db_path
+
 SQL_DIR = ROOT / "migrations" / "sql"
 
 
-def main() -> int:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+def run_migrations(db_path: str | Path | None = None) -> int:
+    resolved_db_path = ensure_db_parent(resolve_db_path(db_path=db_path))
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(resolved_db_path)
     conn.execute("PRAGMA foreign_keys = ON;")
 
     try:
         conn.execute(
-            '''
+            """
             CREATE TABLE IF NOT EXISTS schema_migrations (
                 filename TEXT PRIMARY KEY,
                 applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
-            '''
+            """
         )
 
         applied = {
@@ -47,10 +55,24 @@ def main() -> int:
                 )
             print(f"Applied {sql_file.name}")
 
-        print(f"Done. Database path: {DB_PATH}")
+        print(f"Done. Database path: {resolved_db_path}")
         return 0
     finally:
         conn.close()
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run SQLite migrations for UK Accounting.")
+    parser.add_argument(
+        "--db-path",
+        help="Optional override for SQLite database path. Falls back to UK_ACCOUNTING_DB_PATH, then workspace/data/app.db.",
+    )
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    return run_migrations(db_path=args.db_path)
 
 
 if __name__ == "__main__":

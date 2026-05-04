@@ -5,3 +5,9 @@ __pycache__/
 .env
 
 workspace/
+workspace_alt/
+*.db
+05-deliverables/exports/
+pip-build-tracker-*/
+pip-ephem-wheel-cache-*/
+pip-install-*/

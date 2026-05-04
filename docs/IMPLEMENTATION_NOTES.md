@@ -1,0 +1,33 @@
+# Implementation Notes
+
+## 2026-05-04 - Backlog Item 01
+
+### Scope
+- Unified workspace/database path resolution between CLI and migrations.
+- Added configuration regression tests for default and overridden paths.
+- Added actionable error handling for unwritable database parent directories.
+
+### Code Changes
+- `src/uk_accounting/settings.py`
+  - Added shared path resolver helpers.
+  - Added `ensure_db_parent` runtime validation with actionable message.
+- `src/uk_accounting/storage/sqlite.py`
+  - Delegates default path resolution to shared settings helpers.
+- `migrations/migrate.py`
+  - Refactored into `run_migrations(...)`.
+  - Uses shared resolver and supports `--db-path`.
+  - Keeps standalone execution by adding `src/` to `sys.path`.
+- `tests/test_backlog_item_01_configuration.py`
+  - Added six regression tests covering configuration, CLI/migrations consistency, and failure-path handling.
+- `pytest.ini`
+  - Restricts test discovery to `tests/`.
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_backlog_item_01_configuration.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- `pip_audit` reported known vulnerabilities in environment packages; no automatic upgrades were applied in this item.
+- `ruff` is not installed/configured in this environment.

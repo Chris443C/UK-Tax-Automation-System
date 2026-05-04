@@ -11,21 +11,23 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
+from uk_accounting.settings import ensure_db_parent as ensure_configured_db_parent
+from uk_accounting.settings import resolve_db_path as resolve_db_path_from_settings
 
 DEFAULT_DB_PATH = Path("workspace/data/app.db")
 
 
 def resolve_db_path(db_path: str | Path | None = None) -> Path:
     """Resolve the SQLite database path."""
-    path = Path(db_path) if db_path else DEFAULT_DB_PATH
-    return path.resolve()
+    if db_path is None:
+        return resolve_db_path_from_settings()
+    return Path(db_path).expanduser().resolve()
 
 
 def ensure_db_parent(db_path: str | Path | None = None) -> Path:
     """Ensure the parent directory for the DB exists and return the resolved DB path."""
     resolved = resolve_db_path(db_path)
-    resolved.parent.mkdir(parents=True, exist_ok=True)
-    return resolved
+    return ensure_configured_db_parent(resolved)
 
 
 def get_connection(db_path: str | Path | None = None) -> sqlite3.Connection:

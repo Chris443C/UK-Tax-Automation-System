@@ -1,228 +1,103 @@
 # UK Tax Automation System
 
-A local-first accounting and tax automation system for UK small limited companies.
+## Project Overview
+Local-first UK bookkeeping and tax-prep engine for small businesses.  
+Current focus is the MVP core: deterministic CSV ingestion, shared configuration, SQLite-backed processing, and accountant-ready controls.
 
-The project is designed to ingest financial data, normalize and reconcile it deterministically, apply configurable UK tax treatment, and generate accountant-ready outputs with a full audit trail.
+## Implementation Status (Prioritized Backlog)
+- `01` Configuration and migrations consistency: `Completed` (May 4, 2026)
+- `02` Source tree consolidation: `In progress`
+- `03` Real test coverage: `Pending`
+- `04` Monetary precision hardening: `Pending`
+- `05` CLI validation hardening: `Pending`
+- `06` Document intake: `Pending`
+- `07` Matching pipeline: `Pending`
+- `08` Categorisation and VAT treatment: `Pending`
+- `09` Exports: `Pending`
+- `10-18` Later backlog items: `Pending`
 
-## Status
-
-Early scaffold / foundation stage.
-
-The current repo includes:
-- Python package structure under `src/uk_accounting`
-- SQLite migration runner and initial schema
-- workspace bootstrap script
-- Pydantic models for core entities
-- storage helpers for filesystem and SQLite
-- initial technical and product documentation
-
-## Goals
-
-- Ingest bank transactions, invoices, receipts, and correspondence
-- Match documents to transactions
-- Apply deterministic bookkeeping and VAT logic
-- Surface uncertainty through a review queue
-- Generate VAT packs and accountant-ready exports
-- Keep calculations reproducible and explainable
-- Remain local-first and auditable
-
-## Principles
-
-- Deterministic first
-- Evidence before judgement
-- Config over prompts
-- Human review for ambiguity
-- Local-first privacy model
-- Accountant-in-the-loop
-
-## Current Structure
-
-```text
-UK-Tax-Automation-System/
-├── docs/
-├── migrations/
-│   ├── migrate.py
-│   └── sql/
-├── src/
-│   └── uk_accounting/
-│       ├── __main__.py
-│       ├── settings.py
-│       ├── bootstrap_workspace.py
-│       ├── cli/
-│       ├── models/
-│       └── storage/
-├── workspace/
-├── pyproject.toml
-└── .env.example
-```
-
-## Getting Started
-
-### 1. Set Python path
-From the repo root in PowerShell:
-
+## Setup
+1. Create and activate a Python 3.13+ virtual environment.
+2. Install dependencies:
 ```powershell
-$env:PYTHONPATH = ".\src"
+python -m pip install -e .
 ```
-
-### 2. Bootstrap the workspace
-
+3. Run tests:
 ```powershell
-python .\src\uk_accounting\bootstrap_workspace.py --workspace .\workspace
+python -m pytest -q
 ```
 
-This creates the expected runtime folder structure and placeholder files.
+## Workspace and Database Configuration
+Configuration is resolved from shared settings used by both CLI and migrations.
 
-### 3. Run the SQLite migrations
+- `UK_ACCOUNTING_WORKSPACE` (optional): workspace root
+- `UK_ACCOUNTING_DB_PATH` (optional): SQLite file path override
+- `UK_ACCOUNTING_ENV` (optional): environment label (default `development`)
 
+Resolution order:
+1. `UK_ACCOUNTING_DB_PATH` when set
+2. `<resolved workspace>/data/app.db`
+
+Example:
+```powershell
+$env:UK_ACCOUNTING_WORKSPACE = ".\workspace_alt"
+$env:UK_ACCOUNTING_DB_PATH = ".\workspace_alt\data\custom.db"
+python .\migrations\migrate.py
+python -m uk_accounting health
+```
+
+## Migrations
+Run all SQL migrations into the configured database:
 ```powershell
 python .\migrations\migrate.py
 ```
 
-This creates the SQLite database at:
-
-```text
-workspace\data\app.db
-```
-
-### 4. Run the package health check
-
+Optional direct DB override:
 ```powershell
-python -m uk_accounting
+python .\migrations\migrate.py --db-path .\workspace\data\app.db
 ```
 
-Expected output is JSON showing:
-- environment
-- workspace path
-- db path
-- whether the DB exists
-- discovered tables
-
-## Environment Variables
-
-Optional environment variables:
-
-- `UK_ACCOUNTING_WORKSPACE`
-- `UK_ACCOUNTING_DB_PATH`
-- `UK_ACCOUNTING_ENV`
-
-Example:
-
+## CLI Usage
+Health check:
 ```powershell
-$env:UK_ACCOUNTING_WORKSPACE = ".\workspace"
-$env:UK_ACCOUNTING_ENV = "development"
-$env:PYTHONPATH = ".\src"
-python -m uk_accounting
+python -m uk_accounting health
 ```
 
-## Database
-
-The project currently uses SQLite for local indexed state.
-
-Migration files live in:
-
-```text
-migrations/sql/
+Import CSV:
+```powershell
+python -m uk_accounting import-csv .\tests\fixtures\sample.csv --booking-date booking_date --amount amount --currency currency --description description --reference reference
 ```
 
-Current migration set:
-- `001_initial_schema.sql`
-- `002_indexes.sql`
-- `003_views.sql`
-
-The migration runner tracks applied files in:
-
-- `schema_migrations`
-
-## Core Components
-
-### `bootstrap_workspace.py`
-Creates the standard runtime workspace structure and seed files.
-
-### `models/models.py`
-Pydantic models for the core entities used by the system.
-
-### `storage/files.py`
-Workspace and filesystem path helpers.
-
-### `storage/sqlite.py`
-SQLite connection and helper functions.
-
-### `cli/main.py`
-Minimal CLI entrypoint for scaffold verification.
-
-## Documentation
-
-Project docs currently include:
-- PRD
-- architecture
-- roadmap
-- schemas
-- project structure
-- repo structure
-- MVP
-- task breakdown
-
-These live under:
-
-```text
-docs/
+List transactions:
+```powershell
+python -m uk_accounting list-transactions --limit 50
 ```
 
-## Development Notes
+## Supported Import Formats
+- CSV transaction imports via explicit column mapping (`import-csv`)
 
-At this stage, the intended source of truth is:
+## Current Feature Status
+- Document intake: not implemented yet (backlog item 6)
+- Matching: not implemented yet (backlog item 7)
+- Categorisation and VAT: not implemented yet (backlog item 8)
+- Exports: not implemented yet (backlog item 9)
 
-- code under `src/uk_accounting`
-- migrations under `migrations`
-- documentation under `docs`
+## Security and Privacy Notes
+- Local-first default processing
+- No live HMRC/Open Banking credentials required for default tests
+- Do not commit live financial documents, credentials, DB files, or generated exports
+- Use synthetic fixtures for tests
 
-The following should generally **not** be committed as active runtime artefacts:
-- `workspace/`
-- `__pycache__/`
-- local DB files
-- logs
-- temp files
+## Testing and Validation Commands
+- `python -m pytest -q`
+- `python -m compileall src migrations tests`
+- `python -m pip_audit` (when installed)
 
-## Recommended .gitignore
+## Known Limitations
+- Monetary values still use float paths in ingestion/query (planned in backlog item 4)
+- CLI validation is minimal and not yet hardened (planned in backlog item 5)
+- Document intake/matching/categorisation/exports are pending
+- `ruff` is not configured/installed in this environment
 
-```gitignore
-__pycache__/
-*.pyc
-.pytest_cache/
-.venv/
-.env
-workspace/
-```
-
-## Next Steps
-
-Recommended next implementation slice:
-
-1. CSV bank transaction importer
-2. repository/storage write helpers
-3. CLI command for importing CSV
-4. first bank format support
-5. normalization into `raw_transaction` and `normalized_transaction`
-
-After that:
-- document ingestion
-- matching engine
-- categorisation
-- VAT logic
-- exports
-
-## Project Intent
-
-This is not intended to become a vague AI finance assistant or a black-box tax calculator.
-
-The target is a deterministic accounting operations platform that:
-- ingests cleanly
-- reconciles reproducibly
-- classifies transparently
-- generates useful outputs
-- leaves edge-case judgement visible and reviewable
-
-## License
-
-Add the license you want to use here.
+## Next Backlog Item
+- Item `02`: remove duplicate source tree and keep `src/uk_accounting` as the only active package tree.
