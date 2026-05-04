@@ -15,8 +15,9 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `08` Categorisation and VAT treatment: `Completed` (May 4, 2026)
 - `09` Exports: `Completed` (May 4, 2026)
 - `10` Review queue layer: `Completed` (May 4, 2026)
-- `11` Operational dashboards: `In progress`
-- `12-18` Later backlog items: `Pending`
+- `11` Operational dashboards: `Completed` (May 4, 2026)
+- `12` Ingestion quality improvements: `In progress`
+- `13-18` Later backlog items: `Pending`
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -94,6 +95,13 @@ python -m uk_accounting refresh-review-queue
 python -m uk_accounting list-review-cases
 ```
 
+Operational dashboards:
+```powershell
+python -m uk_accounting dashboard-unresolved
+python -m uk_accounting dashboard-filings
+python -m uk_accounting dashboard-exports
+```
+
 List transactions:
 ```powershell
 python -m uk_accounting list-transactions --limit 50
@@ -128,4 +136,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `11`: add operational dashboards for unresolved workload, filing/deadline visibility, and export browsing.
+- Item `12`: improve ingestion quality with stronger parsing/deduplication and bank-format adapter groundwork.

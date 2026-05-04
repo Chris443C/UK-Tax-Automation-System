@@ -13,6 +13,16 @@ import sys
 from pathlib import Path
 
 from uk_accounting.engine.categorisation.vat import run_categorisation_and_vat, vat_summary
+from uk_accounting.engine.categorisation.counterparty_rules import (
+    delete_counterparty_rule,
+    list_counterparty_rules,
+    upsert_counterparty_rule,
+)
+from uk_accounting.engine.dashboards.operations import (
+    export_browser,
+    filing_status_dashboard,
+    unresolved_work_dashboard,
+)
 from uk_accounting.engine.documents.intake import ingest_documents
 from uk_accounting.engine.exports.reports import build_exports
 from uk_accounting.engine.ingestion.csv_import import CsvMapping, import_csv_transactions
@@ -93,6 +103,25 @@ def build_parser() -> argparse.ArgumentParser:
     override_log.add_argument("--new-value", help="New value.")
     override_log.add_argument("--changed-by", required=True, help="Operator identifier.")
     override_log.add_argument("--reason", help="Optional reason for override.")
+
+    subparsers.add_parser("dashboard-unresolved", help="Show unresolved operational workload dashboard.")
+    subparsers.add_parser("dashboard-filings", help="Show filing obligation status dashboard.")
+    dashboard_exports = subparsers.add_parser("dashboard-exports", help="Browse generated export files.")
+    dashboard_exports.add_argument(
+        "--output-dir",
+        help="Optional export directory override. Defaults to <workspace>/05-deliverables/exports.",
+    )
+
+    subparsers.add_parser("counterparty-rules-list", help="List counterparty categorisation rules.")
+    rules_upsert = subparsers.add_parser("counterparty-rules-upsert", help="Create or update a counterparty rule.")
+    rules_upsert.add_argument("--name", required=True, help="Counterparty display name pattern.")
+    rules_upsert.add_argument("--category", required=True, help="Default category.")
+    rules_upsert.add_argument("--vat-treatment", required=True, help="Default VAT treatment.")
+    rules_upsert.add_argument("--notes", help="Optional notes.")
+    rules_upsert.add_argument("--disabled", action="store_true", help="Disable this rule from matching.")
+
+    rules_delete = subparsers.add_parser("counterparty-rules-delete", help="Delete a counterparty rule.")
+    rules_delete.add_argument("--name", required=True, help="Counterparty display name pattern.")
 
     return parser
 
@@ -399,6 +428,71 @@ def command_log_override(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_dashboard_unresolved() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    payload = unresolved_work_dashboard(settings.db_path)
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_dashboard_filings() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    payload = filing_status_dashboard(settings.db_path)
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_dashboard_exports(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    export_dir = Path(args.output_dir).resolve() if args.output_dir else settings.workspace / "05-deliverables" / "exports"
+    payload = {
+        "count": 0,
+        "files": [],
+    }
+    files = export_browser(export_dir)
+    payload["count"] = len(files)
+    payload["files"] = files
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_counterparty_rules_list() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    rules = list_counterparty_rules(settings.db_path)
+    payload = {"count": len(rules), "rules": rules}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_counterparty_rules_upsert(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    counterparty_id = upsert_counterparty_rule(
+        settings.db_path,
+        display_name=args.name,
+        default_category=args.category,
+        default_vat_treatment=args.vat_treatment,
+        notes=args.notes,
+        auto_match_enabled=not args.disabled,
+    )
+    payload = {"counterparty_id": counterparty_id}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_counterparty_rules_delete(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    deleted = delete_counterparty_rule(settings.db_path, args.name)
+    payload = {"deleted": deleted}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -444,6 +538,24 @@ def main() -> int:
 
     if args.command == "log-override":
         return command_log_override(args)
+
+    if args.command == "dashboard-unresolved":
+        return command_dashboard_unresolved()
+
+    if args.command == "dashboard-filings":
+        return command_dashboard_filings()
+
+    if args.command == "dashboard-exports":
+        return command_dashboard_exports(args)
+
+    if args.command == "counterparty-rules-list":
+        return command_counterparty_rules_list()
+
+    if args.command == "counterparty-rules-upsert":
+        return command_counterparty_rules_upsert(args)
+
+    if args.command == "counterparty-rules-delete":
+        return command_counterparty_rules_delete(args)
 
     parser.print_help()
     return 1

@@ -294,3 +294,39 @@
 
 ### Notes
 - Review queue now captures operational follow-up actions for unresolved bookkeeping states.
+
+## 2026-05-04 - Backlog Item 11
+
+### Scope
+- Added operational dashboards and counterparty rule editing support.
+
+### Code Changes
+- Added dashboard engine:
+  - `src/uk_accounting/engine/dashboards/operations.py`
+  - unresolved workload dashboard
+  - filing status/deadline dashboard
+  - export-browser listing
+- Added counterparty rule editor backend:
+  - `src/uk_accounting/engine/categorisation/counterparty_rules.py`
+  - list/upsert/delete operations
+- Updated categorisation pipeline to include DB-backed counterparty rule overrides.
+- Added CLI commands:
+  - `dashboard-unresolved`
+  - `dashboard-filings`
+  - `dashboard-exports`
+  - `counterparty-rules-list`
+  - `counterparty-rules-upsert`
+  - `counterparty-rules-delete`
+- Added tests:
+  - `tests/test_dashboards.py`
+  - `tests/test_counterparty_rule_editor.py`
+  - `tests/test_cli_dashboards_rules.py`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_dashboards.py tests/test_counterparty_rule_editor.py tests/test_cli_dashboards_rules.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Dashboard data is local and query-based, aligned to offline-safe operations.
