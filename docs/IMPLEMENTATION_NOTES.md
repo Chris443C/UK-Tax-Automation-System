@@ -31,3 +31,27 @@
 ### Notes
 - `pip_audit` reported known vulnerabilities in environment packages; no automatic upgrades were applied in this item.
 - `ruff` is not installed/configured in this environment.
+
+## 2026-05-04 - Backlog Item 02
+
+### Scope
+- Consolidated active package tree to `src/uk_accounting`.
+- Removed legacy duplicate `src/engine` tree.
+- Added regression tests proving canonical imports and CLI health behavior.
+
+### Code Changes
+- Removed `src/engine/...` legacy package tree.
+- Added `tests/test_backlog_item_02_source_tree.py`:
+  - canonical import checks
+  - legacy tree absence check
+  - test suite import hygiene check
+  - CLI health smoke test after consolidation
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_backlog_item_02_source_tree.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- `pip_audit` findings unchanged from item 01 and tracked in review notes.

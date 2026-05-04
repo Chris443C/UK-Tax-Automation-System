@@ -5,8 +5,9 @@ This backlog orders the remaining work by dependency and MVP value. The aim is t
 ## Implementation Status
 
 - `01` Make configuration and migrations consistent: `Completed` (May 4, 2026)
-- `02` Remove source tree duplication: `In progress`
-- `03` to `18`: `Pending`
+- `02` Remove source tree duplication: `Completed` (May 4, 2026)
+- `03` Add real test coverage: `In progress`
+- `04` to `18`: `Pending`
 
 ## MVP Critical
 

@@ -6,8 +6,8 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 
 ## Implementation Status (Prioritized Backlog)
 - `01` Configuration and migrations consistency: `Completed` (May 4, 2026)
-- `02` Source tree consolidation: `In progress`
-- `03` Real test coverage: `Pending`
+- `02` Source tree consolidation: `Completed` (May 4, 2026)
+- `03` Real test coverage: `In progress`
 - `04` Monetary precision hardening: `Pending`
 - `05` CLI validation hardening: `Pending`
 - `06` Document intake: `Pending`
@@ -100,4 +100,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `02`: remove duplicate source tree and keep `src/uk_accounting` as the only active package tree.
+- Item `03`: expand real regression test coverage for settings, migration, bootstrap, CSV import, query output, negative paths, and end-to-end SQLite ingestion.

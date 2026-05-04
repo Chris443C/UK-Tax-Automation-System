@@ -1,0 +1,182 @@
+"""CSV bank transaction importer.
+
+Recommended save path in your repo:
+    src/uk_accounting/engine/ingestion/csv_import.py
+
+Current scope:
+- generic CSV importer with explicit column mapping
+- inserts into raw_transaction and normalized_transaction
+- deterministic IDs and import fingerprints
+- no bank-specific auto-detection yet
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(slots=True)
+class CsvMapping:
+    booking_date: str
+    amount: str
+    currency: str
+    description: str | None = None
+    reference: str | None = None
+    counterparty_name: str | None = None
+    value_date: str | None = None
+    balance_after: str | None = None
+    source_account_id: str = "default_account"
+    source_account_type: str = "bank"
+    date_format: str = "%Y-%m-%d"
+
+
+def sha256_text(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def make_raw_transaction_id(source_file: str, record_index: int, row_json: str) -> str:
+    seed = f"{source_file}|{record_index}|{row_json}"
+    return f"raw_txn_{sha256_text(seed)[:16]}"
+
+
+def make_transaction_id(raw_transaction_id: str) -> str:
+    return f"txn_{sha256_text(raw_transaction_id)[:16]}"
+
+
+def make_import_fingerprint(
+    booking_date: str,
+    amount: float,
+    currency: str,
+    description: str,
+    reference: str,
+) -> str:
+    seed = f"{booking_date}|{amount:.2f}|{currency}|{description}|{reference}"
+    return sha256_text(seed)
+
+
+def parse_date(value: str, date_format: str) -> str:
+    return datetime.strptime(value.strip(), date_format).date().isoformat()
+
+
+def parse_amount(value: str) -> float:
+    cleaned = value.strip().replace(",", "")
+    if cleaned.startswith("(") and cleaned.endswith(")"):
+        cleaned = "-" + cleaned[1:-1]
+    return float(cleaned)
+
+
+def derive_direction(amount: float) -> str:
+    if amount > 0:
+        return "inflow"
+    if amount < 0:
+        return "outflow"
+    return "neutral"
+
+
+def derive_period_key(booking_date_iso: str) -> str:
+    dt = datetime.strptime(booking_date_iso, "%Y-%m-%d")
+    quarter = ((dt.month - 1) // 3) + 1
+    return f"{dt.year}-Q{quarter}"
+
+
+def import_csv_transactions(
+    csv_path: str | Path,
+    mapping: CsvMapping,
+) -> list[dict[str, Any]]:
+    path = Path(csv_path).resolve()
+    if not path.exists():
+        raise FileNotFoundError(f"CSV file not found: {path}")
+
+    source_hash = sha256_file(path)
+    imported_at = datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+
+    records: list[dict[str, Any]] = []
+
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for idx, row in enumerate(reader, start=1):
+            row_json = json.dumps(row, sort_keys=True, ensure_ascii=False)
+            raw_transaction_id = make_raw_transaction_id(str(path), idx, row_json)
+            transaction_id = make_transaction_id(raw_transaction_id)
+
+            booking_date = parse_date(row[mapping.booking_date], mapping.date_format)
+            value_date = (
+                parse_date(row[mapping.value_date], mapping.date_format)
+                if mapping.value_date and row.get(mapping.value_date)
+                else None
+            )
+            amount = parse_amount(row[mapping.amount])
+            currency = row[mapping.currency].strip()
+            description = row.get(mapping.description, "").strip() if mapping.description else ""
+            reference = row.get(mapping.reference, "").strip() if mapping.reference else ""
+            counterparty_name = (
+                row.get(mapping.counterparty_name, "").strip()
+                if mapping.counterparty_name
+                else ""
+            )
+
+            balance_after = None
+            if mapping.balance_after and row.get(mapping.balance_after):
+                balance_after = parse_amount(row[mapping.balance_after])
+
+            direction = derive_direction(amount)
+            period_key = derive_period_key(booking_date)
+            import_fingerprint = make_import_fingerprint(
+                booking_date=booking_date,
+                amount=amount,
+                currency=currency,
+                description=description,
+                reference=reference,
+            )
+
+            raw_record = {
+                "raw_transaction_id": raw_transaction_id,
+                "source_system": "csv_import",
+                "source_file": str(path),
+                "source_hash": source_hash,
+                "imported_at": imported_at,
+                "record_index": idx,
+                "raw_payload_json": row_json,
+            }
+
+            normalized_record = {
+                "transaction_id": transaction_id,
+                "raw_transaction_id": raw_transaction_id,
+                "source_account_id": mapping.source_account_id,
+                "source_account_type": mapping.source_account_type,
+                "booking_date": booking_date,
+                "value_date": value_date,
+                "amount": amount,
+                "currency": currency,
+                "direction": direction,
+                "counterparty_name": counterparty_name or None,
+                "reference": reference or None,
+                "description": description or None,
+                "balance_after": balance_after,
+                "import_fingerprint": import_fingerprint,
+                "period_key": period_key,
+                "status": "active",
+            }
+
+            records.append(
+                {
+                    "raw": raw_record,
+                    "normalized": normalized_record,
+                }
+            )
+
+    return records
