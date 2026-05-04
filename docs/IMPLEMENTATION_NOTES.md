@@ -113,3 +113,27 @@
 
 ### Notes
 - Active money paths no longer rely on Python float arithmetic.
+
+## 2026-05-04 - Backlog Item 05
+
+### Scope
+- Hardened CLI validation for list limits and CSV mappings.
+- Added fail-fast, actionable CLI error behavior for invalid inputs.
+
+### Code Changes
+- `src/uk_accounting/cli/main.py`
+  - Added explicit limit validation (`--limit` must be `>= 0`).
+  - `0` limit is supported and returns an empty result set.
+  - Added strict CSV mapping validation for required/blank/duplicate mappings.
+  - Added CSV header validation against mapped columns.
+  - Standardized error output with safe non-traceback CLI failures.
+- Added `tests/test_cli_validation.py` to cover limit and mapping validation scenarios.
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_cli_validation.py tests/test_cli_negative_paths.py tests/test_csv_import_and_query.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Invalid limits no longer risk returning unbounded transaction sets.

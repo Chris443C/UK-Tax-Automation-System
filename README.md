@@ -9,8 +9,8 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `02` Source tree consolidation: `Completed` (May 4, 2026)
 - `03` Real test coverage: `Completed` (May 4, 2026)
 - `04` Monetary precision hardening: `Completed` (May 4, 2026)
-- `05` CLI validation hardening: `In progress`
-- `06` Document intake: `Pending`
+- `05` CLI validation hardening: `Completed` (May 4, 2026)
+- `06` Document intake: `In progress`
 - `07` Matching pipeline: `Pending`
 - `08` Categorisation and VAT treatment: `Pending`
 - `09` Exports: `Pending`
@@ -94,9 +94,8 @@ python -m uk_accounting list-transactions --limit 50
 - `python -m pip_audit` (when installed)
 
 ## Known Limitations
-- CLI validation is minimal and not yet hardened (planned in backlog item 5)
 - Document intake/matching/categorisation/exports are pending
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `05`: harden CLI input validation for limits and CSV mappings with fail-fast, actionable errors.
+- Item `06`: add local document intake with hashing, metadata/provenance capture, PDF extraction, and safe OCR hook scaffolding.

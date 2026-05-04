@@ -7,7 +7,10 @@ Recommended save path in your repo:
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import sys
+from pathlib import Path
 
 from uk_accounting.engine.ingestion.csv_import import CsvMapping, import_csv_transactions
 from uk_accounting.engine.query.transactions import list_transactions
@@ -45,6 +48,100 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def fail_cli(message: str) -> int:
+    print(f"Error: {message}", file=sys.stderr)
+    return 2
+
+
+def validate_limit(limit: int) -> int:
+    if limit < 0:
+        raise ValueError("--limit must be >= 0. Use 0 for an empty result set.")
+    return limit
+
+
+def _normalize_mapping_value(column_name: str, value: str | None, *, required: bool) -> str | None:
+    if value is None:
+        if required:
+            raise ValueError(f"Missing required mapping for '{column_name}'.")
+        return None
+    normalized = value.strip()
+    if not normalized and required:
+        raise ValueError(f"Mapping for '{column_name}' cannot be blank.")
+    if not normalized:
+        return None
+    return normalized
+
+
+def validate_csv_mapping_inputs(args: argparse.Namespace) -> CsvMapping:
+    booking_date = _normalize_mapping_value("booking_date", args.booking_date, required=True)
+    amount = _normalize_mapping_value("amount", args.amount, required=True)
+    currency = _normalize_mapping_value("currency", args.currency, required=True)
+    description = _normalize_mapping_value("description", args.description, required=False)
+    reference = _normalize_mapping_value("reference", args.reference, required=False)
+    counterparty_name = _normalize_mapping_value("counterparty_name", args.counterparty_name, required=False)
+    value_date = _normalize_mapping_value("value_date", args.value_date, required=False)
+    balance_after = _normalize_mapping_value("balance_after", args.balance_after, required=False)
+
+    assigned_columns = [
+        booking_date,
+        amount,
+        currency,
+        description,
+        reference,
+        counterparty_name,
+        value_date,
+        balance_after,
+    ]
+    active_columns = [column for column in assigned_columns if column is not None]
+    if len(active_columns) != len(set(active_columns)):
+        raise ValueError("CSV mappings contain duplicate source columns. Each mapping must reference a distinct CSV column.")
+
+    return CsvMapping(
+        booking_date=booking_date,
+        amount=amount,
+        currency=currency,
+        description=description,
+        reference=reference,
+        counterparty_name=counterparty_name,
+        value_date=value_date,
+        balance_after=balance_after,
+        source_account_id=args.source_account_id,
+        source_account_type=args.source_account_type,
+        date_format=args.date_format,
+    )
+
+
+def validate_csv_mapping_columns(csv_path: str | Path, mapping: CsvMapping) -> None:
+    path = Path(csv_path).resolve()
+    if not path.exists():
+        raise FileNotFoundError(f"CSV file not found: {path}")
+
+    with path.open("r", encoding="utf-8-sig", newline="") as csv_file:
+        reader = csv.DictReader(csv_file)
+        headers = reader.fieldnames or []
+
+    mapped_columns = [
+        mapping.booking_date,
+        mapping.amount,
+        mapping.currency,
+        mapping.description,
+        mapping.reference,
+        mapping.counterparty_name,
+        mapping.value_date,
+        mapping.balance_after,
+    ]
+    required_columns = {column for column in mapped_columns if column}
+    available_columns = set(headers)
+    missing = sorted(required_columns - available_columns)
+    if missing:
+        raise ValueError(
+            "CSV mapping columns not found: "
+            + ", ".join(missing)
+            + ". Available columns: "
+            + ", ".join(headers)
+        )
+
+
 def command_health() -> int:
     settings = load_settings()
     ensure_standard_subdirs(settings.workspace)
@@ -66,22 +163,13 @@ def command_import_csv(args: argparse.Namespace) -> int:
     settings = load_settings()
     ensure_standard_subdirs(settings.workspace)
 
-    mapping = CsvMapping(
-        booking_date=args.booking_date,
-        amount=args.amount,
-        currency=args.currency,
-        description=args.description,
-        reference=args.reference,
-        counterparty_name=args.counterparty_name,
-        value_date=args.value_date,
-        balance_after=args.balance_after,
-        source_account_id=args.source_account_id,
-        source_account_type=args.source_account_type,
-        date_format=args.date_format,
-    )
-
-    records = import_csv_transactions(args.csv_path, mapping)
-    result = import_transaction_batch(records, db_path=settings.db_path)
+    try:
+        mapping = validate_csv_mapping_inputs(args)
+        validate_csv_mapping_columns(args.csv_path, mapping)
+        records = import_csv_transactions(args.csv_path, mapping)
+        result = import_transaction_batch(records, db_path=settings.db_path)
+    except (FileNotFoundError, ValueError, KeyError) as exc:
+        return fail_cli(str(exc))
 
     payload = {
         "csv_path": args.csv_path,
@@ -98,9 +186,14 @@ def command_list_transactions(args: argparse.Namespace) -> int:
     settings = load_settings()
     ensure_standard_subdirs(settings.workspace)
 
+    try:
+        limit = validate_limit(args.limit)
+    except ValueError as exc:
+        return fail_cli(str(exc))
+
     rows = list_transactions(
         settings.db_path,
-        limit=args.limit,
+        limit=limit,
         period=args.period,
         direction=args.direction,
     )
