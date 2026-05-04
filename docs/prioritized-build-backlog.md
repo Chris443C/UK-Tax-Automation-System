@@ -7,8 +7,9 @@ This backlog orders the remaining work by dependency and MVP value. The aim is t
 - `01` Make configuration and migrations consistent: `Completed` (May 4, 2026)
 - `02` Remove source tree duplication: `Completed` (May 4, 2026)
 - `03` Add real test coverage: `Completed` (May 4, 2026)
-- `04` Fix monetary precision: `In progress`
-- `05` to `18`: `Pending`
+- `04` Fix monetary precision: `Completed` (May 4, 2026)
+- `05` Harden CLI validation: `In progress`
+- `06` to `18`: `Pending`
 
 ## MVP Critical
 

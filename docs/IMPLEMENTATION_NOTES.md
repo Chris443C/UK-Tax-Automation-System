@@ -82,3 +82,34 @@
 
 ### Notes
 - Test suite now covers settings, migration, workspace bootstrap, CSV import, transaction queries, end-to-end ingestion, and negative-path CLI behavior.
+
+## 2026-05-04 - Backlog Item 04
+
+### Scope
+- Replaced float-based money parsing/processing in active ingestion and query paths with `Decimal`.
+- Added minor-unit storage columns and migration backfill.
+- Added monetary edge-case regression tests.
+
+### Code Changes
+- `src/uk_accounting/engine/ingestion/csv_import.py`
+  - `parse_amount` now returns `Decimal`.
+  - Added strict `decimal_to_minor_units`.
+  - Stored canonical amount strings plus exact minor-unit integers.
+  - Updated import fingerprint generation to avoid float formatting.
+- `src/uk_accounting/storage/repositories.py`
+  - Writes `amount_minor` and `balance_after_minor`.
+- `src/uk_accounting/engine/query/transactions.py`
+  - Reconstructs exact decimal string outputs from minor units.
+- `migrations/sql/004_amount_minor_units.sql`
+  - Adds minor-unit columns and backfills existing rows.
+- `tests/test_monetary_precision.py`
+  - Covers decimal parsing edge cases and exact query/storage behavior.
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_monetary_precision.py tests/test_csv_import_and_query.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Active money paths no longer rely on Python float arithmetic.

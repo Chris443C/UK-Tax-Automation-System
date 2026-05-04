@@ -16,9 +16,12 @@ import csv
 import hashlib
 import json
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+PENCE = Decimal("0.01")
 
 
 @dataclass(slots=True)
@@ -59,12 +62,12 @@ def make_transaction_id(raw_transaction_id: str) -> str:
 
 def make_import_fingerprint(
     booking_date: str,
-    amount: float,
+    amount: Decimal,
     currency: str,
     description: str,
     reference: str,
 ) -> str:
-    seed = f"{booking_date}|{amount:.2f}|{currency}|{description}|{reference}"
+    seed = f"{booking_date}|{format(amount, 'f')}|{currency}|{description}|{reference}"
     return sha256_text(seed)
 
 
@@ -72,14 +75,30 @@ def parse_date(value: str, date_format: str) -> str:
     return datetime.strptime(value.strip(), date_format).date().isoformat()
 
 
-def parse_amount(value: str) -> float:
-    cleaned = value.strip().replace(",", "")
+def parse_amount(value: str) -> Decimal:
+    cleaned = value.strip().replace(",", "").replace(" ", "")
+    for symbol in ("£", "$", "€"):
+        cleaned = cleaned.replace(symbol, "")
+    if cleaned.upper().startswith("GBP"):
+        cleaned = cleaned[3:]
+    if cleaned.upper().endswith("GBP"):
+        cleaned = cleaned[:-3]
     if cleaned.startswith("(") and cleaned.endswith(")"):
         cleaned = "-" + cleaned[1:-1]
-    return float(cleaned)
+    try:
+        return Decimal(cleaned)
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid monetary value: {value!r}") from exc
 
 
-def derive_direction(amount: float) -> str:
+def decimal_to_minor_units(amount: Decimal) -> int:
+    quantized = amount.quantize(PENCE)
+    if quantized != amount:
+        raise ValueError(f"Amount has more than 2 decimal places: {amount}")
+    return int((quantized * 100).to_integral_exact())
+
+
+def derive_direction(amount: Decimal) -> str:
     if amount > 0:
         return "inflow"
     if amount < 0:
@@ -160,13 +179,19 @@ def import_csv_transactions(
                 "source_account_type": mapping.source_account_type,
                 "booking_date": booking_date,
                 "value_date": value_date,
-                "amount": amount,
+                "amount": format(amount, "f"),
+                "amount_minor": decimal_to_minor_units(amount),
                 "currency": currency,
                 "direction": direction,
                 "counterparty_name": counterparty_name or None,
                 "reference": reference or None,
                 "description": description or None,
-                "balance_after": balance_after,
+                "balance_after": format(balance_after, "f") if balance_after is not None else None,
+                "balance_after_minor": (
+                    decimal_to_minor_units(balance_after)
+                    if balance_after is not None
+                    else None
+                ),
                 "import_fingerprint": import_fingerprint,
                 "period_key": period_key,
                 "status": "active",

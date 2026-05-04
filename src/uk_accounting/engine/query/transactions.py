@@ -6,10 +6,20 @@ Recommended save path in your repo:
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from uk_accounting.storage.sqlite import fetch_all
+
+MINOR_UNITS_DIVISOR = Decimal("100")
+
+
+def _minor_to_decimal_string(minor: int | None) -> str | None:
+    if minor is None:
+        return None
+    value = Decimal(minor) / MINOR_UNITS_DIVISOR
+    return format(value.quantize(Decimal("0.01")), "f")
 
 
 def list_transactions(
@@ -42,11 +52,14 @@ def list_transactions(
             transaction_id,
             booking_date,
             amount,
+            amount_minor,
             currency,
             direction,
             counterparty_name,
             reference,
             description,
+            balance_after,
+            balance_after_minor,
             period_key,
             status
         FROM normalized_transaction
@@ -55,4 +68,8 @@ def list_transactions(
         LIMIT ?
     """
 
-    return fetch_all(query, params, db_path=db_path)
+    rows = fetch_all(query, params, db_path=db_path)
+    for row in rows:
+        row["amount"] = _minor_to_decimal_string(row.get("amount_minor")) or row.get("amount")
+        row["balance_after"] = _minor_to_decimal_string(row.get("balance_after_minor")) or row.get("balance_after")
+    return rows
