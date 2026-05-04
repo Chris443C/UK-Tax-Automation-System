@@ -14,6 +14,7 @@ from pathlib import Path
 
 from uk_accounting.engine.categorisation.vat import run_categorisation_and_vat, vat_summary
 from uk_accounting.engine.documents.intake import ingest_documents
+from uk_accounting.engine.exports.reports import build_exports
 from uk_accounting.engine.ingestion.csv_import import CsvMapping, import_csv_transactions
 from uk_accounting.engine.matching.pipeline import (
     list_unmatched_documents,
@@ -63,6 +64,11 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("list-unmatched-documents", help="List documents with no matched transaction.")
     subparsers.add_parser("categorise-vat", help="Run deterministic categorisation and VAT treatment.")
     subparsers.add_parser("vat-summary", help="Show VAT treatment summary totals.")
+    export_pack = subparsers.add_parser("export-pack", help="Generate accountant-ready export deliverables.")
+    export_pack.add_argument(
+        "--output-dir",
+        help="Optional output directory override. Defaults to <workspace>/05-deliverables/exports.",
+    )
 
     return parser
 
@@ -299,6 +305,19 @@ def command_vat_summary() -> int:
     return 0
 
 
+def command_export_pack(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    output_dir = Path(args.output_dir).resolve() if args.output_dir else settings.workspace / "05-deliverables" / "exports"
+    outputs = build_exports(settings.db_path, output_dir)
+    payload = {
+        "output_dir": str(output_dir),
+        "outputs": outputs,
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -329,6 +348,9 @@ def main() -> int:
 
     if args.command == "vat-summary":
         return command_vat_summary()
+
+    if args.command == "export-pack":
+        return command_export_pack(args)
 
     parser.print_help()
     return 1

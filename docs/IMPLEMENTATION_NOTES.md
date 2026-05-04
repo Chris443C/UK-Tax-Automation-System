@@ -235,3 +235,32 @@
 
 ### Notes
 - Uncertain categorisation paths resolve to review-required fallback (`mixed_review` VAT treatment).
+
+## 2026-05-04 - Backlog Item 09
+
+### Scope
+- Implemented accountant-ready export generation from local processed data.
+
+### Code Changes
+- Added export engine:
+  - `src/uk_accounting/engine/exports/reports.py`
+  - transaction CSV export
+  - VAT pack JSON
+  - accountant pack JSON
+  - financial overview JSON
+  - unresolved-items JSON
+- Added CLI command:
+  - `export-pack` with configurable `--output-dir`
+- Added tests:
+  - `tests/test_exports.py`
+  - `tests/test_cli_exports.py`
+  - coverage for file creation, exact amount serialization, unresolved report outputs, and output-path behavior
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_exports.py tests/test_cli_exports.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Export outputs avoid raw document text and focus on structured accountant-facing metadata.

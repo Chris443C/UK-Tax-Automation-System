@@ -13,8 +13,9 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `06` Document intake: `Completed` (May 4, 2026)
 - `07` Matching pipeline: `Completed` (May 4, 2026)
 - `08` Categorisation and VAT treatment: `Completed` (May 4, 2026)
-- `09` Exports: `In progress`
-- `10-18` Later backlog items: `Pending`
+- `09` Exports: `Completed` (May 4, 2026)
+- `10` Review queue layer: `In progress`
+- `11-18` Later backlog items: `Pending`
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -99,7 +100,10 @@ python -m uk_accounting list-transactions --limit 50
 - Document intake: local intake foundation implemented (scan/hash/register/PDF+OCR hooks)
 - Matching: deterministic matching pipeline with confidence and unresolved handling implemented
 - Categorisation and VAT: deterministic counterparty/keyword/fallback rules with VAT summary implemented
-- Exports: not implemented yet (backlog item 9)
+- Exports: accountant-ready pack generation implemented (VAT pack, accountant pack, CSV, overview, unresolved report)
+
+## MVP Core Status
+- MVP-critical items `01` through `09` are implemented and test-covered.
 
 ## Security and Privacy Notes
 - Local-first default processing
@@ -117,4 +121,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `09`: generate accountant-ready exports including VAT pack, accountant pack, transaction CSV, and unresolved-item reporting.
+- Item `10`: build the review queue layer with issue classification, status tracking, and override logging integration.

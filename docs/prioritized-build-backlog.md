@@ -12,8 +12,9 @@ This backlog orders the remaining work by dependency and MVP value. The aim is t
 - `06` Build document intake: `Completed` (May 4, 2026)
 - `07` Build matching pipeline: `Completed` (May 4, 2026)
 - `08` Build categorisation and VAT treatment: `Completed` (May 4, 2026)
-- `09` Build exports: `In progress`
-- `10` to `18`: `Pending`
+- `09` Build exports: `Completed` (May 4, 2026)
+- `10` Build review queue layer: `In progress`
+- `11` to `18`: `Pending`
 
 ## MVP Critical
 
