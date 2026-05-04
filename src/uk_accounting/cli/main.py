@@ -42,6 +42,7 @@ from uk_accounting.engine.review_queue.layer import (
 from uk_accounting.engine.hmrc.vat_integration import hmrc_vat_status, submit_vat_return, sync_hmrc_vat_obligations
 from uk_accounting.engine.year_end.pack import build_year_end_pack
 from uk_accounting.engine.payroll.support import ensure_fps_eps_reminders, import_payroll_csv, payroll_review_summary
+from uk_accounting.engine.sole_trader.mtd_it import enable_sole_trader_mode, prepare_mtd_it_updates
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
 from uk_accounting.storage.repositories import import_transaction_batch
@@ -150,6 +151,18 @@ def build_parser() -> argparse.ArgumentParser:
     payroll_reminders = subparsers.add_parser("payroll-reminders", help="Ensure FPS/EPS reminder obligations for a period.")
     payroll_reminders.add_argument("--period-key", required=True, help="Period key in YYYY-MM format.")
     subparsers.add_parser("payroll-review-summary", help="Summarize payroll evidence and review-case status.")
+    sole_trader = subparsers.add_parser("sole-trader-enable", help="Enable sole-trader / MTD IT mode profile.")
+    sole_trader.add_argument("--legal-name", required=True, help="Legal name for sole trader profile.")
+    sole_trader.add_argument("--trading-name", help="Trading name.")
+    sole_trader.add_argument("--utr", help="Unique Taxpayer Reference.")
+    sole_trader.add_argument("--nino", help="National Insurance number.")
+
+    mtd_prepare = subparsers.add_parser("mtd-it-prepare", help="Prepare MTD IT quarterly and annual update packs.")
+    mtd_prepare.add_argument("--tax-year-start", required=True, type=int, help="Tax year start (e.g. 2026).")
+    mtd_prepare.add_argument(
+        "--output-dir",
+        help="Optional output directory override. Defaults to <workspace>/05-deliverables/year-end/mtd-it.",
+    )
 
     return parser
 
@@ -643,6 +656,33 @@ def command_payroll_review_summary() -> int:
     return 0
 
 
+def command_sole_trader_enable(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    payload = enable_sole_trader_mode(
+        settings.workspace,
+        legal_name=args.legal_name,
+        trading_name=args.trading_name,
+        utr=args.utr,
+        national_insurance_number=args.nino,
+    )
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_mtd_it_prepare(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    output_dir = Path(args.output_dir).resolve() if args.output_dir else settings.workspace / "05-deliverables" / "year-end" / "mtd-it"
+    payload = prepare_mtd_it_updates(
+        settings.db_path,
+        output_dir,
+        tax_year_start=args.tax_year_start,
+    )
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -727,6 +767,12 @@ def main() -> int:
 
     if args.command == "payroll-review-summary":
         return command_payroll_review_summary()
+
+    if args.command == "sole-trader-enable":
+        return command_sole_trader_enable(args)
+
+    if args.command == "mtd-it-prepare":
+        return command_mtd_it_prepare(args)
 
     parser.print_help()
     return 1

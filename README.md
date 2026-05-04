@@ -21,8 +21,8 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `14` HMRC VAT integration: `Completed` (May 4, 2026, offline scaffolding)
 - `15` Year-end pack expansion: `Completed` (May 4, 2026)
 - `16` Payroll support: `Completed` (May 4, 2026)
-- `17` Sole trader / MTD IT mode: `In progress`
-- `18` Advanced automation: `Pending`
+- `17` Sole trader / MTD IT mode: `Completed` (May 4, 2026)
+- `18` Advanced automation: `In progress`
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -126,6 +126,12 @@ python -m uk_accounting payroll-reminders --period-key 2026-04
 python -m uk_accounting payroll-review-summary
 ```
 
+Sole trader / MTD IT:
+```powershell
+python -m uk_accounting sole-trader-enable --legal-name "Jane Example"
+python -m uk_accounting mtd-it-prepare --tax-year-start 2026
+```
+
 List transactions:
 ```powershell
 python -m uk_accounting list-transactions --limit 50
@@ -162,4 +168,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `17`: add sole-trader / MTD IT mode scaffolding with alternate profile/rule handling.
+- Item `18`: add advanced automation scaffolding (anomaly/rule-suggestion/connector readiness workflows).

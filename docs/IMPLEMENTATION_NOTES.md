@@ -481,3 +481,29 @@
 
 ### Notes
 - Payroll support is local/offline and intentionally scoped to foundational evidence/reminder workflows.
+
+## 2026-05-04 - Backlog Item 17
+
+### Scope
+- Added sole-trader / MTD IT mode scaffolding and update-preparation workflow.
+
+### Code Changes
+- Added sole trader engine:
+  - `src/uk_accounting/engine/sole_trader/mtd_it.py`
+  - profile switch to sole-trader mode with MTD IT ruleset metadata
+  - quarterly and annual MTD IT update preparation outputs
+- Added CLI commands:
+  - `sole-trader-enable`
+  - `mtd-it-prepare`
+- Added tests:
+  - `tests/test_sole_trader_mtd_it.py`
+  - `tests/test_cli_sole_trader_mtd_it.py`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_sole_trader_mtd_it.py tests/test_cli_sole_trader_mtd_it.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- MTD IT updates are currently local summary artifacts and do not submit to external systems.
