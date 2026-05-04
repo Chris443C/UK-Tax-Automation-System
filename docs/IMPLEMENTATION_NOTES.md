@@ -391,3 +391,33 @@
 
 ### Notes
 - Automation remains deterministic and transparent; confidence metadata supports downstream review prioritization.
+
+## 2026-05-04 - Backlog Item 14
+
+### Scope
+- Added offline-safe HMRC VAT integration scaffolding with sync, status, and controlled submission flow.
+
+### Code Changes
+- Added HMRC VAT module:
+  - `src/uk_accounting/engine/hmrc/vat_integration.py`
+  - mock VAT obligations provider
+  - obligation sync into `filing_obligation`
+  - status view helper
+  - controlled submission workflow requiring explicit confirmation
+  - submission signal logging for audit trail
+- Added CLI commands:
+  - `hmrc-vat-sync`
+  - `hmrc-vat-status`
+  - `hmrc-vat-submit`
+- Added tests:
+  - `tests/test_hmrc_vat_integration.py`
+  - `tests/test_cli_hmrc_vat.py`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_hmrc_vat_integration.py tests/test_cli_hmrc_vat.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Integration remains intentionally offline-safe and does not require live HMRC credentials.

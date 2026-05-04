@@ -39,6 +39,7 @@ from uk_accounting.engine.review_queue.layer import (
     refresh_review_queue,
     update_review_case_status,
 )
+from uk_accounting.engine.hmrc.vat_integration import hmrc_vat_status, submit_vat_return, sync_hmrc_vat_obligations
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
 from uk_accounting.storage.repositories import import_transaction_batch
@@ -130,6 +131,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     rules_delete = subparsers.add_parser("counterparty-rules-delete", help="Delete a counterparty rule.")
     rules_delete.add_argument("--name", required=True, help="Counterparty display name pattern.")
+
+    subparsers.add_parser("hmrc-vat-sync", help="Sync HMRC VAT obligations (mock/offline mode).")
+    subparsers.add_parser("hmrc-vat-status", help="List HMRC VAT filing status (mock/offline mode).")
+    vat_submit = subparsers.add_parser("hmrc-vat-submit", help="Submit HMRC VAT return (controlled mock workflow).")
+    vat_submit.add_argument("--obligation-id", required=True, help="VAT obligation ID.")
+    vat_submit.add_argument("--submitted-by", required=True, help="Operator identity for audit trail.")
+    vat_submit.add_argument("--confirm", action="store_true", help="Explicit confirmation flag required for submission.")
 
     return parser
 
@@ -559,6 +567,36 @@ def command_counterparty_rules_delete(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_hmrc_vat_sync() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    payload = sync_hmrc_vat_obligations(settings.db_path)
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_hmrc_vat_status() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    rows = hmrc_vat_status(settings.db_path)
+    payload = {"count": len(rows), "obligations": rows}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_hmrc_vat_submit(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    payload = submit_vat_return(
+        settings.db_path,
+        obligation_id=args.obligation_id,
+        submitted_by=args.submitted_by,
+        confirm=args.confirm,
+    )
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -622,6 +660,15 @@ def main() -> int:
 
     if args.command == "counterparty-rules-delete":
         return command_counterparty_rules_delete(args)
+
+    if args.command == "hmrc-vat-sync":
+        return command_hmrc_vat_sync()
+
+    if args.command == "hmrc-vat-status":
+        return command_hmrc_vat_status()
+
+    if args.command == "hmrc-vat-submit":
+        return command_hmrc_vat_submit(args)
 
     parser.print_help()
     return 1
