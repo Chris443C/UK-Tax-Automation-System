@@ -174,3 +174,34 @@
 
 ### Notes
 - OCR remains optional and safely mockable for offline default tests.
+
+## 2026-05-04 - Backlog Item 07
+
+### Scope
+- Implemented deterministic document-to-transaction matching pipeline with confidence scoring and unresolved handling.
+
+### Code Changes
+- Added matching engine:
+  - `src/uk_accounting/engine/matching/pipeline.py`
+  - deterministic score rules for amount/date/reference/counterparty
+  - near-tie duplicate candidate detection
+  - low-confidence unresolved handling
+  - persisted `match_result` rows with reason codes and provenance
+  - unmatched transaction/document query views
+- Added CLI commands:
+  - `match-documents`
+  - `list-unmatched-transactions`
+  - `list-unmatched-documents`
+- Added tests:
+  - `tests/test_matching_pipeline.py`
+  - `tests/test_cli_matching_commands.py`
+  - scenarios for exact/fuzzy/counterparty/reference/duplicate/low-confidence/unmatched/provenance behaviors
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_matching_pipeline.py tests/test_cli_matching_commands.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Matching remains deterministic and review-first: unresolved/suggested outputs are preserved for operator review.

@@ -14,6 +14,11 @@ from pathlib import Path
 
 from uk_accounting.engine.documents.intake import ingest_documents
 from uk_accounting.engine.ingestion.csv_import import CsvMapping, import_csv_transactions
+from uk_accounting.engine.matching.pipeline import (
+    list_unmatched_documents,
+    list_unmatched_transactions,
+    run_matching_pipeline,
+)
 from uk_accounting.engine.query.transactions import list_transactions
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
@@ -51,6 +56,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--intake-dir",
         help="Optional path override for intake directory. Defaults to <workspace>/01-intake.",
     )
+
+    subparsers.add_parser("match-documents", help="Run deterministic document-to-transaction matching.")
+    subparsers.add_parser("list-unmatched-transactions", help="List transactions with no matched document.")
+    subparsers.add_parser("list-unmatched-documents", help="List documents with no matched transaction.")
 
     return parser
 
@@ -227,6 +236,42 @@ def command_intake_documents(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_match_documents() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    result = run_matching_pipeline(settings.db_path)
+    payload = {
+        **result,
+        "db_path": str(settings.db_path),
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_list_unmatched_transactions() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    rows = list_unmatched_transactions(settings.db_path)
+    payload = {
+        "count": len(rows),
+        "transactions": rows,
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_list_unmatched_documents() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    rows = list_unmatched_documents(settings.db_path)
+    payload = {
+        "count": len(rows),
+        "documents": rows,
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -242,6 +287,15 @@ def main() -> int:
 
     if args.command == "intake-documents":
         return command_intake_documents(args)
+
+    if args.command == "match-documents":
+        return command_match_documents()
+
+    if args.command == "list-unmatched-transactions":
+        return command_list_unmatched_transactions()
+
+    if args.command == "list-unmatched-documents":
+        return command_list_unmatched_documents()
 
     parser.print_help()
     return 1

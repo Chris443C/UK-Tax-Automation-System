@@ -11,8 +11,8 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `04` Monetary precision hardening: `Completed` (May 4, 2026)
 - `05` CLI validation hardening: `Completed` (May 4, 2026)
 - `06` Document intake: `Completed` (May 4, 2026)
-- `07` Matching pipeline: `In progress`
-- `08` Categorisation and VAT treatment: `Pending`
+- `07` Matching pipeline: `Completed` (May 4, 2026)
+- `08` Categorisation and VAT treatment: `In progress`
 - `09` Exports: `Pending`
 - `10-18` Later backlog items: `Pending`
 
@@ -73,6 +73,13 @@ Ingest documents:
 python -m uk_accounting intake-documents
 ```
 
+Run matching:
+```powershell
+python -m uk_accounting match-documents
+python -m uk_accounting list-unmatched-transactions
+python -m uk_accounting list-unmatched-documents
+```
+
 List transactions:
 ```powershell
 python -m uk_accounting list-transactions --limit 50
@@ -84,7 +91,7 @@ python -m uk_accounting list-transactions --limit 50
 
 ## Current Feature Status
 - Document intake: local intake foundation implemented (scan/hash/register/PDF+OCR hooks)
-- Matching: not implemented yet (backlog item 7)
+- Matching: deterministic matching pipeline with confidence and unresolved handling implemented
 - Categorisation and VAT: not implemented yet (backlog item 8)
 - Exports: not implemented yet (backlog item 9)
 
@@ -104,4 +111,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `07`: build deterministic transaction-document matching with confidence and unresolved-case views.
+- Item `08`: implement deterministic categorisation and VAT treatment with explicit precedence and review-required fallbacks.
