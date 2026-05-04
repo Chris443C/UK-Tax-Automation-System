@@ -264,3 +264,33 @@
 
 ### Notes
 - Export outputs avoid raw document text and focus on structured accountant-facing metadata.
+
+## 2026-05-04 - Backlog Item 10
+
+### Scope
+- Implemented review queue case generation, status tracking, and override logging.
+
+### Code Changes
+- Added review queue engine:
+  - `src/uk_accounting/engine/review_queue/layer.py`
+  - generates review cases from unmatched/unresolved/review-required signals
+  - supports case listing and status updates
+  - supports override logging writes
+- Added CLI commands:
+  - `refresh-review-queue`
+  - `list-review-cases`
+  - `update-review-case`
+  - `log-override`
+- Added tests:
+  - `tests/test_review_queue.py`
+  - `tests/test_cli_review_queue.py`
+  - case generation, classification, status updates, and override logging coverage
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_review_queue.py tests/test_cli_review_queue.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src migrations tests`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Review queue now captures operational follow-up actions for unresolved bookkeeping states.

@@ -14,8 +14,9 @@ Current focus is the MVP core: deterministic CSV ingestion, shared configuration
 - `07` Matching pipeline: `Completed` (May 4, 2026)
 - `08` Categorisation and VAT treatment: `Completed` (May 4, 2026)
 - `09` Exports: `Completed` (May 4, 2026)
-- `10` Review queue layer: `In progress`
-- `11-18` Later backlog items: `Pending`
+- `10` Review queue layer: `Completed` (May 4, 2026)
+- `11` Operational dashboards: `In progress`
+- `12-18` Later backlog items: `Pending`
 
 ## Setup
 1. Create and activate a Python 3.13+ virtual environment.
@@ -87,6 +88,12 @@ python -m uk_accounting categorise-vat
 python -m uk_accounting vat-summary
 ```
 
+Review queue operations:
+```powershell
+python -m uk_accounting refresh-review-queue
+python -m uk_accounting list-review-cases
+```
+
 List transactions:
 ```powershell
 python -m uk_accounting list-transactions --limit 50
@@ -121,4 +128,4 @@ python -m uk_accounting list-transactions --limit 50
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
-- Item `10`: build the review queue layer with issue classification, status tracking, and override logging integration.
+- Item `11`: add operational dashboards for unresolved workload, filing/deadline visibility, and export browsing.

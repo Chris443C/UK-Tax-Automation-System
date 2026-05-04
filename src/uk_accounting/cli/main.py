@@ -22,6 +22,12 @@ from uk_accounting.engine.matching.pipeline import (
     run_matching_pipeline,
 )
 from uk_accounting.engine.query.transactions import list_transactions
+from uk_accounting.engine.review_queue.layer import (
+    list_review_cases,
+    log_override,
+    refresh_review_queue,
+    update_review_case_status,
+)
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
 from uk_accounting.storage.repositories import import_transaction_batch
@@ -69,6 +75,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--output-dir",
         help="Optional output directory override. Defaults to <workspace>/05-deliverables/exports.",
     )
+    subparsers.add_parser("refresh-review-queue", help="Generate/update review queue cases from unresolved signals.")
+    list_review = subparsers.add_parser("list-review-cases", help="List review queue cases.")
+    list_review.add_argument("--status", choices=["open", "in_progress", "resolved", "dismissed"], help="Optional status filter.")
+
+    update_review = subparsers.add_parser("update-review-case", help="Update review case status.")
+    update_review.add_argument("review_case_id", help="Review case ID to update.")
+    update_review.add_argument("--status", required=True, choices=["open", "in_progress", "resolved", "dismissed"], help="New review case status.")
+    update_review.add_argument("--owner", help="Optional case owner.")
+    update_review.add_argument("--resolution-notes", help="Optional resolution notes.")
+
+    override_log = subparsers.add_parser("log-override", help="Record an override log entry.")
+    override_log.add_argument("--entity-type", required=True, help="Entity type.")
+    override_log.add_argument("--entity-id", required=True, help="Entity ID.")
+    override_log.add_argument("--field-name", required=True, help="Field name changed.")
+    override_log.add_argument("--old-value", help="Previous value.")
+    override_log.add_argument("--new-value", help="New value.")
+    override_log.add_argument("--changed-by", required=True, help="Operator identifier.")
+    override_log.add_argument("--reason", help="Optional reason for override.")
 
     return parser
 
@@ -318,6 +342,63 @@ def command_export_pack(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_refresh_review_queue() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    result = refresh_review_queue(settings.db_path)
+    payload = {
+        **result,
+        "db_path": str(settings.db_path),
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_list_review_cases(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    rows = list_review_cases(settings.db_path, status=args.status)
+    payload = {"count": len(rows), "cases": rows}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_update_review_case(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    update_review_case_status(
+        settings.db_path,
+        review_case_id=args.review_case_id,
+        status=args.status,
+        owner=args.owner,
+        resolution_notes=args.resolution_notes,
+    )
+    payload = {
+        "review_case_id": args.review_case_id,
+        "status": args.status,
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_log_override(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    override_id = log_override(
+        settings.db_path,
+        entity_type=args.entity_type,
+        entity_id=args.entity_id,
+        field_name=args.field_name,
+        old_value=args.old_value,
+        new_value=args.new_value,
+        changed_by=args.changed_by,
+        reason=args.reason,
+    )
+    payload = {"override_id": override_id}
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -351,6 +432,18 @@ def main() -> int:
 
     if args.command == "export-pack":
         return command_export_pack(args)
+
+    if args.command == "refresh-review-queue":
+        return command_refresh_review_queue()
+
+    if args.command == "list-review-cases":
+        return command_list_review_cases(args)
+
+    if args.command == "update-review-case":
+        return command_update_review_case(args)
+
+    if args.command == "log-override":
+        return command_log_override(args)
 
     parser.print_help()
     return 1
