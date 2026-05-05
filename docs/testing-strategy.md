@@ -35,6 +35,11 @@ python -m pytest -q tests/test_operator_smoke_script.py
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\operator-smoke.ps1
 ```
 
+Sandbox marker validation:
+```powershell
+python -m pytest -q -m sandbox_opt_in
+```
+
 ## Scope Boundaries
 - External integrations (HMRC/Open Banking/OCR providers) remain out of default tests unless mocked.
 - Network access is not required for standard regression suite execution.

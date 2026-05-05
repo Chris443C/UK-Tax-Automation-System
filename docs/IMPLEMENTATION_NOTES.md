@@ -683,3 +683,24 @@
 
 ### Notes
 - Default test suite remains offline-safe; sandbox success-path tests are opt-in only.
+
+## 2026-05-05 - Post-Phase CI Sandbox Gate
+
+### Scope
+- Add continuous CI execution for sandbox opt-in integration tests.
+
+### Code and Documentation Changes
+- Updated `.github/workflows/ci.yml` with `sandbox-opt-in` job that runs:
+  - `python -m pytest -q -m sandbox_opt_in`
+  - synthetic sandbox credentials via environment variables
+- Updated:
+  - `README.md`
+  - `docs/testing-strategy.md`
+
+### Validation Evidence
+- `python -m pytest -q -m sandbox_opt_in` (pass)
+- `python -m pytest -q` (pass)
+- `python -m compileall src` (pass)
+
+### Notes
+- Sandbox CI gate stays credential-safe and synthetic-only.

@@ -225,6 +225,7 @@ Expected generated files are written to the isolated workspace, including:
   - `python -m pytest -q`
   - `python -m compileall src migrations tests`
   - `python -m pip_audit`
+- Separate CI job `sandbox-opt-in` runs `python -m pytest -q -m sandbox_opt_in` with synthetic sandbox credentials.
 - Integration sandbox tests are opt-in via `UK_ACCOUNTING_ENABLE_SANDBOX_TESTS=1` (`@pytest.mark.sandbox_opt_in`).
 
 ## Integration Runbook
