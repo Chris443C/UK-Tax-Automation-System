@@ -114,6 +114,15 @@ python -m uk_accounting hmrc-vat-status
 python -m uk_accounting hmrc-vat-submit --obligation-id hmrc-q1-2026 --submitted-by operator --confirm
 ```
 
+HMRC VAT sandbox mode (explicit opt-in + dry-run default):
+```powershell
+$env:UK_ACCOUNTING_HMRC_MODE = "sandbox"
+$env:UK_ACCOUNTING_HMRC_SANDBOX_CLIENT_ID = "sandbox-client-id"
+$env:UK_ACCOUNTING_HMRC_SANDBOX_CLIENT_SECRET = "sandbox-client-secret"
+python -m uk_accounting hmrc-vat-sync --mode sandbox
+python -m uk_accounting hmrc-vat-submit --obligation-id hmrc-q1-2026 --submitted-by operator --confirm --mode sandbox
+```
+
 Year-end pack:
 ```powershell
 python -m uk_accounting year-end-pack
@@ -130,6 +139,12 @@ Sole trader / MTD IT:
 ```powershell
 python -m uk_accounting sole-trader-enable --legal-name "Jane Example"
 python -m uk_accounting mtd-it-prepare --tax-year-start 2026
+```
+
+Open Banking readiness:
+```powershell
+python -m uk_accounting automation-open-banking-status
+python -m uk_accounting automation-open-banking-mock-transactions
 ```
 
 List transactions:
@@ -192,6 +207,8 @@ Expected generated files are written to the isolated workspace, including:
 - No live HMRC/Open Banking credentials required for default tests
 - Do not commit live financial documents, credentials, DB files, or generated exports
 - Use synthetic fixtures for tests
+- Integration modes default to `mock`; `sandbox`/`live` modes are explicit opt-in via environment variables
+- Sandbox/live credential values are never emitted in payloads; only credential presence status is exposed
 
 ## Fixture Policy
 - Canonical synthetic transaction fixture: `tests/fixtures/sample.csv`
@@ -208,6 +225,10 @@ Expected generated files are written to the isolated workspace, including:
   - `python -m pytest -q`
   - `python -m compileall src migrations tests`
   - `python -m pip_audit`
+- Integration sandbox tests are opt-in via `UK_ACCOUNTING_ENABLE_SANDBOX_TESTS=1` (`@pytest.mark.sandbox_opt_in`).
+
+## Integration Runbook
+- See `docs/integration-readiness-runbook.md` for sandbox/live opt-in setup, credential environment variables, dry-run behavior, and rollback steps.
 
 ## Known Limitations
 - HMRC/Open Banking flows are offline scaffolds and do not perform live submissions by default

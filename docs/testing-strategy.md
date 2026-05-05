@@ -39,3 +39,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\operator-smoke.ps1
 - External integrations (HMRC/Open Banking/OCR providers) remain out of default tests unless mocked.
 - Network access is not required for standard regression suite execution.
 - Smoke script fixtures are synthetic and do not require external credentials.
+- Sandbox integration tests are behind `@pytest.mark.sandbox_opt_in` and require `UK_ACCOUNTING_ENABLE_SANDBOX_TESTS=1`.

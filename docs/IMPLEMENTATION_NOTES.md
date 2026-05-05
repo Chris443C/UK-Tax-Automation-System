@@ -637,3 +637,49 @@
 
 ### Notes
 - Smoke flow is offline-safe by default and uses synthetic fixtures only.
+
+## 2026-05-05 - Workstream 3 (Next Phase): Live Integration Readiness (Sandbox + Mock-First)
+
+### Scope
+- Add explicit integration-mode gating, credential requirements, dry-run controls, and mock-first coverage for HMRC/Open Banking.
+
+### Code and Documentation Changes
+- Added integration readiness helpers:
+  - `src/uk_accounting/engine/integrations/readiness.py`
+  - `src/uk_accounting/engine/integrations/__init__.py`
+- Updated HMRC integration behavior:
+  - mode resolution (`mock` default, `sandbox`/`live` opt-in)
+  - credential checks for sandbox/live modes
+  - dry-run default for sandbox/live submission path
+  - live-submission gate requiring `UK_ACCOUNTING_HMRC_ALLOW_LIVE_SUBMISSION=1`
+- Updated Open Banking readiness:
+  - mode-gated connector status/handshake checks
+  - deterministic mock transaction payload support
+- Updated CLI:
+  - `hmrc-vat-sync --mode`
+  - `hmrc-vat-submit --mode --execute-submission`
+  - `automation-open-banking-mock-transactions`
+- Added/updated tests:
+  - `tests/test_hmrc_vat_integration.py`
+  - `tests/test_cli_hmrc_vat.py`
+  - `tests/test_advanced_automation.py`
+  - `tests/test_cli_advanced_automation.py`
+  - `tests/test_integration_readiness.py`
+  - `pytest.ini` marker for `sandbox_opt_in`
+- Added/updated docs:
+  - `README.md`
+  - `docs/hmrc-vat-integration.md`
+  - `docs/advanced-automation.md`
+  - `docs/testing-strategy.md`
+  - `docs/integration-readiness-runbook.md`
+  - `docs/next-implementation-phase.md`
+  - completion/review notes for Workstream 3
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_hmrc_vat_integration.py tests/test_cli_hmrc_vat.py tests/test_advanced_automation.py tests/test_cli_advanced_automation.py tests/test_integration_readiness.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Default test suite remains offline-safe; sandbox success-path tests are opt-in only.

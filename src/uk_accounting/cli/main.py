@@ -45,10 +45,12 @@ from uk_accounting.engine.payroll.support import ensure_fps_eps_reminders, impor
 from uk_accounting.engine.sole_trader.mtd_it import enable_sole_trader_mode, prepare_mtd_it_updates
 from uk_accounting.engine.automation.advanced import (
     generate_accountant_question_pack,
+    mock_open_banking_transactions,
     open_banking_connector_status,
     run_anomaly_scan,
     suggest_reference_matches,
 )
+from uk_accounting.engine.integrations.readiness import IntegrationConfigError
 from uk_accounting.settings import load_settings
 from uk_accounting.storage.files import ensure_standard_subdirs
 from uk_accounting.storage.repositories import import_transaction_batch
@@ -141,12 +143,19 @@ def build_parser() -> argparse.ArgumentParser:
     rules_delete = subparsers.add_parser("counterparty-rules-delete", help="Delete a counterparty rule.")
     rules_delete.add_argument("--name", required=True, help="Counterparty display name pattern.")
 
-    subparsers.add_parser("hmrc-vat-sync", help="Sync HMRC VAT obligations (mock/offline mode).")
+    hmrc_sync = subparsers.add_parser("hmrc-vat-sync", help="Sync HMRC VAT obligations (mock by default, sandbox/live opt-in).")
+    hmrc_sync.add_argument("--mode", choices=["mock", "sandbox", "live"], help="Integration mode override.")
     subparsers.add_parser("hmrc-vat-status", help="List HMRC VAT filing status (mock/offline mode).")
     vat_submit = subparsers.add_parser("hmrc-vat-submit", help="Submit HMRC VAT return (controlled mock workflow).")
     vat_submit.add_argument("--obligation-id", required=True, help="VAT obligation ID.")
     vat_submit.add_argument("--submitted-by", required=True, help="Operator identity for audit trail.")
     vat_submit.add_argument("--confirm", action="store_true", help="Explicit confirmation flag required for submission.")
+    vat_submit.add_argument("--mode", choices=["mock", "sandbox", "live"], help="Integration mode override.")
+    vat_submit.add_argument(
+        "--execute-submission",
+        action="store_true",
+        help="Execute sandbox/live submission workflow. Without this flag, sandbox/live runs as dry-run.",
+    )
     year_end = subparsers.add_parser("year-end-pack", help="Generate year-end accountant pack outputs.")
     year_end.add_argument(
         "--output-dir",
@@ -170,6 +179,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional output directory override. Defaults to <workspace>/05-deliverables/year-end/mtd-it.",
     )
     subparsers.add_parser("automation-open-banking-status", help="Show open banking connector scaffold status.")
+    subparsers.add_parser("automation-open-banking-mock-transactions", help="Show deterministic mock open banking transaction fixture payloads.")
     subparsers.add_parser("automation-anomaly-scan", help="Run anomaly detection scan and signal generation.")
     subparsers.add_parser("automation-reference-suggestions", help="Generate smarter reference match suggestions.")
     question_pack = subparsers.add_parser("automation-question-pack", help="Generate accountant question pack from open review cases.")
@@ -606,10 +616,13 @@ def command_counterparty_rules_delete(args: argparse.Namespace) -> int:
     return 0
 
 
-def command_hmrc_vat_sync() -> int:
+def command_hmrc_vat_sync(args: argparse.Namespace) -> int:
     settings = load_settings()
     ensure_standard_subdirs(settings.workspace)
-    payload = sync_hmrc_vat_obligations(settings.db_path)
+    try:
+        payload = sync_hmrc_vat_obligations(settings.db_path, mode=args.mode)
+    except IntegrationConfigError as exc:
+        return fail_cli(str(exc))
     print(json.dumps(payload, indent=2))
     return 0
 
@@ -626,12 +639,17 @@ def command_hmrc_vat_status() -> int:
 def command_hmrc_vat_submit(args: argparse.Namespace) -> int:
     settings = load_settings()
     ensure_standard_subdirs(settings.workspace)
-    payload = submit_vat_return(
-        settings.db_path,
-        obligation_id=args.obligation_id,
-        submitted_by=args.submitted_by,
-        confirm=args.confirm,
-    )
+    try:
+        payload = submit_vat_return(
+            settings.db_path,
+            obligation_id=args.obligation_id,
+            submitted_by=args.submitted_by,
+            confirm=args.confirm,
+            mode=args.mode,
+            execute_submission=args.execute_submission,
+        )
+    except IntegrationConfigError as exc:
+        return fail_cli(str(exc))
     print(json.dumps(payload, indent=2))
     return 0
 
@@ -698,7 +716,19 @@ def command_mtd_it_prepare(args: argparse.Namespace) -> int:
 
 
 def command_automation_open_banking_status() -> int:
-    payload = {"connectors": open_banking_connector_status()}
+    try:
+        payload = {"connectors": open_banking_connector_status()}
+    except IntegrationConfigError as exc:
+        return fail_cli(str(exc))
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
+def command_automation_open_banking_mock_transactions() -> int:
+    payload = {
+        "count": len(mock_open_banking_transactions()),
+        "transactions": mock_open_banking_transactions(),
+    }
     print(json.dumps(payload, indent=2))
     return 0
 
@@ -794,7 +824,7 @@ def main() -> int:
         return command_counterparty_rules_delete(args)
 
     if args.command == "hmrc-vat-sync":
-        return command_hmrc_vat_sync()
+        return command_hmrc_vat_sync(args)
 
     if args.command == "hmrc-vat-status":
         return command_hmrc_vat_status()
@@ -822,6 +852,9 @@ def main() -> int:
 
     if args.command == "automation-open-banking-status":
         return command_automation_open_banking_status()
+
+    if args.command == "automation-open-banking-mock-transactions":
+        return command_automation_open_banking_mock_transactions()
 
     if args.command == "automation-anomaly-scan":
         return command_automation_anomaly_scan()

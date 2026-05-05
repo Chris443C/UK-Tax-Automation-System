@@ -17,7 +17,7 @@ def test_cli_hmrc_vat_commands(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, 
     monkeypatch.setenv("UK_ACCOUNTING_WORKSPACE", str(workspace))
     monkeypatch.setenv("UK_ACCOUNTING_DB_PATH", str(db_path))
 
-    assert command_hmrc_vat_sync() == 0
+    assert command_hmrc_vat_sync(Namespace(mode=None)) == 0
     sync_payload = json.loads(capsys.readouterr().out)
     assert sync_payload["obligations_synced"] == 2
 
@@ -25,12 +25,24 @@ def test_cli_hmrc_vat_commands(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, 
     status_payload = json.loads(capsys.readouterr().out)
     assert status_payload["count"] == 2
 
-    blocked_args = Namespace(obligation_id="hmrc-q1-2026", submitted_by="qa", confirm=False)
+    blocked_args = Namespace(
+        obligation_id="hmrc-q1-2026",
+        submitted_by="qa",
+        confirm=False,
+        mode=None,
+        execute_submission=False,
+    )
     assert command_hmrc_vat_submit(blocked_args) == 0
     blocked_payload = json.loads(capsys.readouterr().out)
     assert blocked_payload["submitted"] is False
 
-    submit_args = Namespace(obligation_id="hmrc-q1-2026", submitted_by="qa", confirm=True)
+    submit_args = Namespace(
+        obligation_id="hmrc-q1-2026",
+        submitted_by="qa",
+        confirm=True,
+        mode=None,
+        execute_submission=False,
+    )
     assert command_hmrc_vat_submit(submit_args) == 0
     submit_payload = json.loads(capsys.readouterr().out)
     assert submit_payload["submitted"] is True

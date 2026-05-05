@@ -1,0 +1,20 @@
+[
+  {
+    "transaction_id": "ob-mock-001",
+    "booking_date": "2026-04-01",
+    "amount_minor": -5025,
+    "currency": "GBP",
+    "description": "Amazon purchase",
+    "counterparty_name": "Amazon",
+    "reference": "AMZ123"
+  },
+  {
+    "transaction_id": "ob-mock-002",
+    "booking_date": "2026-04-02",
+    "amount_minor": 120000,
+    "currency": "GBP",
+    "description": "Client payment",
+    "counterparty_name": "Client Ltd",
+    "reference": "INV001"
+  }
+]

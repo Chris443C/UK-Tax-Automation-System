@@ -1,16 +1,73 @@
 from __future__ import annotations
 
 import json
+import os
+from collections.abc import Mapping
 from pathlib import Path
 from statistics import median
 from typing import Any
 
+from uk_accounting.engine.integrations.readiness import require_credentials, resolve_integration_mode
 from uk_accounting.storage.sqlite import connection
 
 
-def open_banking_connector_status() -> list[dict[str, str]]:
+def mock_open_banking_transactions() -> list[dict[str, Any]]:
     return [
-        {"provider": "open_banking_mock", "status": "not_connected", "mode": "offline_scaffold"},
+        {
+            "transaction_id": "ob-mock-001",
+            "booking_date": "2026-04-01",
+            "amount_minor": -5025,
+            "currency": "GBP",
+            "description": "Amazon purchase",
+            "counterparty_name": "Amazon",
+            "reference": "AMZ123",
+        },
+        {
+            "transaction_id": "ob-mock-002",
+            "booking_date": "2026-04-02",
+            "amount_minor": 120000,
+            "currency": "GBP",
+            "description": "Client payment",
+            "counterparty_name": "Client Ltd",
+            "reference": "INV001",
+        },
+    ]
+
+
+def open_banking_connector_status(
+    *,
+    mode: str | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    resolved_mode = resolve_integration_mode(
+        env_var="UK_ACCOUNTING_OPEN_BANKING_MODE",
+        explicit_mode=mode,
+        default_mode="mock",
+    )
+    environment = environ or os.environ
+
+    if resolved_mode == "mock":
+        return [
+            {
+                "provider": "open_banking_mock",
+                "status": "connected",
+                "mode": "mock",
+                "handshake": "not_required",
+                "transaction_fixture_count": len(mock_open_banking_transactions()),
+            },
+            {"provider": "manual_import", "status": "active", "mode": "local"},
+        ]
+
+    credentials = require_credentials(provider="open_banking", mode=resolved_mode, environ=environment)
+    return [
+        {
+            "provider": f"open_banking_{resolved_mode}",
+            "status": "connected",
+            "mode": resolved_mode,
+            "handshake": "sandbox_stub_connected" if resolved_mode == "sandbox" else "live_stub_connected",
+            "credential_state": credentials,
+            "transaction_fixture_count": len(mock_open_banking_transactions()),
+        },
         {"provider": "manual_import", "status": "active", "mode": "local"},
     ]
 
