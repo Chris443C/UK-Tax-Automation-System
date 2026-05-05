@@ -137,6 +137,41 @@ List transactions:
 python -m uk_accounting list-transactions --limit 50
 ```
 
+## Operator Smoke Script
+Run the full local operator flow in an isolated workspace:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\operator-smoke.ps1
+```
+
+Optional workspace override:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\operator-smoke.ps1 -WorkspacePath .\workspace\smoke-run
+```
+
+The script executes:
+- bootstrap via workspace/env setup
+- migrations
+- synthetic CSV import
+- synthetic document intake
+- matching
+- categorisation and VAT summary
+- export pack generation
+
+Expected deterministic signals:
+- imported transactions: `2`
+- registered documents: `2`
+- matched count: `0`
+- unmatched transactions: `2`
+- unmatched documents: `2`
+
+Expected generated files are written to the isolated workspace, including:
+- `05-deliverables/exports/transactions_export.csv`
+- `05-deliverables/exports/vat_pack.json`
+- `05-deliverables/exports/accountant_pack.json`
+- `05-deliverables/exports/financial_overview.json`
+- `05-deliverables/exports/unresolved_items.json`
+- `05-deliverables/smoke_summary.json`
+
 ## Supported Import Formats
 - CSV transaction imports via explicit column mapping (`import-csv`)
 - Adapter-based imports (`--adapter lloyds|barclays|semicolon_generic`)

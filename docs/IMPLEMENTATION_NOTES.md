@@ -605,3 +605,35 @@
 
 ### Notes
 - No sensitive or live financial data was found in the resolved files.
+
+## 2026-05-05 - Workstream 2 (Next Phase): Full End-to-End Operator Smoke Script
+
+### Scope
+- Add a reproducible operator smoke path covering the local bookkeeping flow from migration through exports.
+
+### Code and Documentation Changes
+- Added operator script:
+  - `scripts/operator-smoke.ps1`
+- Added synthetic document fixtures:
+  - `tests/fixtures/documents/invoice-001.png`
+  - `tests/fixtures/documents/receipt-001.png`
+- Added smoke wrapper test:
+  - `tests/test_operator_smoke_script.py`
+- Added smoke documentation:
+  - `docs/operator-smoke-test.md`
+- Updated:
+  - `README.md`
+  - `docs/testing-strategy.md`
+  - `docs/next-implementation-phase.md`
+- Added completion/review notes:
+  - `docs/workstream-02-operator-smoke-completion.md`
+  - `docs/reviews/workstream-02-operator-smoke-review-2026-05-05.md`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_operator_smoke_script.py tests/test_csv_import_and_query.py tests/test_document_intake.py tests/test_matching_pipeline.py tests/test_categorisation_vat.py tests/test_exports.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Smoke flow is offline-safe by default and uses synthetic fixtures only.

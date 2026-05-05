@@ -30,7 +30,7 @@ Outstanding working-tree hygiene items (currently untracked):
 
 ## Progress
 - Workstream 1: Completed (2026-05-05)
-- Workstream 2: Pending
+- Workstream 2: Completed (2026-05-05)
 - Workstream 3: Pending
 
 ## Workstream 1 - Clean Repo Hygiene (Recommended First)

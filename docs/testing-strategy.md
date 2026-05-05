@@ -14,6 +14,7 @@
 - End-to-end CSV ingestion into SQLite through migration + CLI import path
 - Negative-path CLI behavior and missing/invalid input handling
 - Source-tree import hygiene for canonical package usage
+- Operator end-to-end smoke flow via PowerShell script wrapper (`tests/test_operator_smoke_script.py`)
 
 ## Fixture Policy
 - Use synthetic fixtures in `tests/fixtures/`.
@@ -28,6 +29,13 @@ python -m compileall src migrations tests
 python -m pip_audit
 ```
 
+Focused smoke validation:
+```powershell
+python -m pytest -q tests/test_operator_smoke_script.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\operator-smoke.ps1
+```
+
 ## Scope Boundaries
 - External integrations (HMRC/Open Banking/OCR providers) remain out of default tests unless mocked.
 - Network access is not required for standard regression suite execution.
+- Smoke script fixtures are synthetic and do not require external credentials.
