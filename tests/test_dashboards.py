@@ -8,8 +8,10 @@ from tests.test_matching_pipeline import setup_db
 from uk_accounting.engine.dashboards.operations import (
     export_browser,
     filing_status_dashboard,
+    integration_health_dashboard,
     unresolved_work_dashboard,
 )
+from uk_accounting.engine.hmrc.vat_integration import sync_hmrc_vat_obligations
 from uk_accounting.engine.review_queue.layer import refresh_review_queue
 
 
@@ -54,3 +56,10 @@ def test_export_browser_lists_files(tmp_path: Path) -> None:
     files = export_browser(export_dir)
     assert len(files) == 2
     assert any(item["path"].endswith("a.json") for item in files)
+
+
+def test_integration_health_dashboard(tmp_path: Path) -> None:
+    db_path = setup_db(tmp_path)
+    sync_hmrc_vat_obligations(db_path)
+    dashboard = integration_health_dashboard(db_path)
+    assert dashboard["status_counts"]

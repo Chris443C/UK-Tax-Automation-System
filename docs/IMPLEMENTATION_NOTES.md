@@ -775,3 +775,47 @@
 
 ### Notes
 - Default tests remain credential-free and offline-safe.
+
+## 2026-05-05 - Phase 2 Workstream 3: Integration Observability and Retry Controls
+
+### Scope
+- Add auditable integration run logging, deterministic retry controls, idempotency safeguards, and health summary output.
+
+### Code and Documentation Changes
+- Added migration:
+  - `migrations/sql/006_integration_observability.sql`
+- Added:
+  - `src/uk_accounting/engine/integrations/observability.py`
+  - integration event logging and health summary helpers
+  - deterministic retry executor and failure classification
+  - idempotency key/result helpers
+- Updated:
+  - `src/uk_accounting/engine/hmrc/vat_integration.py`
+    - run-event logging and classification
+    - sandbox sync retries
+    - duplicate submission prevention by idempotency key
+  - `src/uk_accounting/engine/automation/advanced.py`
+    - Open Banking status/import observability and retries
+  - `src/uk_accounting/engine/dashboards/operations.py`
+    - integration health dashboard view
+  - `src/uk_accounting/cli/main.py`
+    - `dashboard-integrations` command
+- Added tests:
+  - `tests/test_integration_observability.py`
+  - updates to dashboard/CLI/integration tests
+- Updated docs:
+  - `README.md`
+  - `docs/integration-readiness-runbook.md`
+  - `docs/integration-observability.md`
+  - `docs/testing-strategy.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_integration_observability.py tests/test_hmrc_vat_integration.py tests/test_open_banking_sandbox_adapter.py tests/test_integration_readiness.py tests/test_dashboards.py tests/test_cli_dashboards_rules.py tests/test_cli_hmrc_vat.py tests/test_cli_advanced_automation.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Integration events intentionally store redacted operational metadata only.

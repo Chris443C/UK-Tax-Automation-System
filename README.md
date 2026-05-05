@@ -105,6 +105,7 @@ Operational dashboards:
 python -m uk_accounting dashboard-unresolved
 python -m uk_accounting dashboard-filings
 python -m uk_accounting dashboard-exports
+python -m uk_accounting dashboard-integrations
 ```
 
 HMRC VAT (offline-safe scaffold):
@@ -249,6 +250,7 @@ Expected generated files are written to the isolated workspace, including:
 
 ## Integration Runbook
 - See `docs/integration-readiness-runbook.md` for sandbox/live opt-in setup, credential environment variables, dry-run behavior, and rollback steps.
+- See `docs/integration-observability.md` for integration run events, retry policy, idempotency safeguards, and health summary usage.
 
 ## Known Limitations
 - HMRC/Open Banking remain mock-first; sandbox adapters are controlled and live operations stay explicitly gated
@@ -257,4 +259,4 @@ Expected generated files are written to the isolated workspace, including:
 
 ## Next Backlog Item
 - MVP and prioritized backlog items `01` through `18` are complete.
-- Next implementation phase 2 in progress: Workstream 1 and Workstream 2 complete; Workstream 3 next.
+- Next implementation phase 2 in progress: Workstream 1, 2, and 3 complete; Workstream 4 next.

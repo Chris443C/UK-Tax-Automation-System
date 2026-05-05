@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from uk_accounting.engine.integrations.observability import integration_health_summary
 from uk_accounting.engine.matching.pipeline import list_unmatched_documents, list_unmatched_transactions
 from uk_accounting.engine.review_queue.layer import list_review_cases
 from uk_accounting.storage.sqlite import connection
@@ -70,3 +71,7 @@ def export_browser(output_dir: str | Path) -> list[dict[str, Any]]:
                 }
             )
     return files
+
+
+def integration_health_dashboard(db_path: str | Path) -> dict[str, Any]:
+    return integration_health_summary(db_path)

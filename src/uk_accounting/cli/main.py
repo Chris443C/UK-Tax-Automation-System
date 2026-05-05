@@ -22,6 +22,7 @@ from uk_accounting.engine.ingestion.adapters import get_adapter_mapping, list_su
 from uk_accounting.engine.dashboards.operations import (
     export_browser,
     filing_status_dashboard,
+    integration_health_dashboard,
     unresolved_work_dashboard,
 )
 from uk_accounting.engine.documents.intake import ingest_documents
@@ -127,6 +128,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("dashboard-unresolved", help="Show unresolved operational workload dashboard.")
     subparsers.add_parser("dashboard-filings", help="Show filing obligation status dashboard.")
+    subparsers.add_parser("dashboard-integrations", help="Show integration observability health summary.")
     dashboard_exports = subparsers.add_parser("dashboard-exports", help="Browse generated export files.")
     dashboard_exports.add_argument(
         "--output-dir",
@@ -588,6 +590,14 @@ def command_dashboard_exports(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_dashboard_integrations() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    payload = integration_health_dashboard(settings.db_path)
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def command_counterparty_rules_list() -> int:
     settings = load_settings()
     ensure_standard_subdirs(settings.workspace)
@@ -722,9 +732,13 @@ def command_mtd_it_prepare(args: argparse.Namespace) -> int:
 
 
 def command_automation_open_banking_status() -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
     try:
-        payload = {"connectors": open_banking_connector_status()}
+        payload = {"connectors": open_banking_connector_status(db_path=settings.db_path)}
     except IntegrationConfigError as exc:
+        return fail_cli(str(exc))
+    except RuntimeError as exc:
         return fail_cli(str(exc))
     print(json.dumps(payload, indent=2))
     return 0
@@ -827,6 +841,9 @@ def main() -> int:
 
     if args.command == "dashboard-filings":
         return command_dashboard_filings()
+
+    if args.command == "dashboard-integrations":
+        return command_dashboard_integrations()
 
     if args.command == "dashboard-exports":
         return command_dashboard_exports(args)

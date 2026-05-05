@@ -79,6 +79,9 @@ python -m uk_accounting automation-open-banking-import --mode sandbox
 - Live HMRC submission requires explicit gate (`UK_ACCOUNTING_HMRC_ALLOW_LIVE_SUBMISSION=1`).
 - Live Open Banking connect/import paths require explicit allow gates.
 - No secret values in logs/payloads/artifacts.
+- Integration run events are recorded with redacted metadata only.
+- Retry/backoff is bounded and deterministic.
+- Idempotency safeguards prevent duplicate HMRC submissions.
 
 ## Rollback
 To revert to offline-safe defaults:

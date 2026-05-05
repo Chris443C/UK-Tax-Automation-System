@@ -16,6 +16,11 @@
 - Source-tree import hygiene for canonical package usage
 - Operator end-to-end smoke flow via PowerShell script wrapper (`tests/test_operator_smoke_script.py`)
 - Open Banking sandbox adapter handshake and deterministic payload-to-normalized mapping
+- Integration observability:
+  - run event logging
+  - retry/backoff behavior
+  - idempotency and duplicate-submission prevention
+  - integration health dashboard output
 
 ## Fixture Policy
 - Use synthetic fixtures in `tests/fixtures/`.
