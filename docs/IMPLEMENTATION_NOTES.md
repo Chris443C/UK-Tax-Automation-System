@@ -819,3 +819,30 @@
 
 ### Notes
 - Integration events intentionally store redacted operational metadata only.
+
+## 2026-05-05 - Phase 2 Workstream 4: Sandbox-Only Opt-In E2E Integration Smoke
+
+### Scope
+- Add explicit opt-in sandbox integration smoke coverage for HMRC and Open Banking adapter flows.
+
+### Code and Documentation Changes
+- Added:
+  - `scripts/integration-sandbox-smoke.ps1`
+  - `tests/test_integration_sandbox_smoke.py`
+  - `docs/integration-sandbox-smoke.md`
+- Updated:
+  - `pytest.ini` marker registration for `integration_sandbox_smoke`
+  - `README.md`
+  - `docs/testing-strategy.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_integration_sandbox_smoke.py tests/test_hmrc_vat_integration.py tests/test_open_banking_sandbox_adapter.py`
+- Opt-in marker test: `UK_ACCOUNTING_ENABLE_SANDBOX_SMOKE=1 python -m pytest -q -m integration_sandbox_smoke tests/test_integration_sandbox_smoke.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Sandbox smoke runner is explicitly disabled unless opt-in enablement is provided.

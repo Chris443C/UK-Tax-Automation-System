@@ -46,8 +46,15 @@ Sandbox marker validation:
 python -m pytest -q -m sandbox_opt_in
 ```
 
+Integration sandbox smoke (opt-in only):
+```powershell
+python -m pytest -q -m integration_sandbox_smoke
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\integration-sandbox-smoke.ps1 -EnableSandboxSmoke
+```
+
 ## Scope Boundaries
 - External integrations (HMRC/Open Banking/OCR providers) remain out of default tests unless mocked.
 - Network access is not required for standard regression suite execution.
 - Smoke script fixtures are synthetic and do not require external credentials.
 - Sandbox integration tests are behind `@pytest.mark.sandbox_opt_in` and require `UK_ACCOUNTING_ENABLE_SANDBOX_TESTS=1`.
+- Integration smoke tests are behind `@pytest.mark.integration_sandbox_smoke` and require `UK_ACCOUNTING_ENABLE_SANDBOX_SMOKE=1`.

@@ -207,6 +207,18 @@ Expected generated files are written to the isolated workspace, including:
 - `05-deliverables/exports/unresolved_items.json`
 - `05-deliverables/smoke_summary.json`
 
+## Sandbox Integration Smoke
+Opt-in integration smoke runner (disabled by default):
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\integration-sandbox-smoke.ps1 -EnableSandboxSmoke
+```
+
+Opt-in marker tests:
+```powershell
+$env:UK_ACCOUNTING_ENABLE_SANDBOX_SMOKE = "1"
+python -m pytest -q -m integration_sandbox_smoke
+```
+
 ## Supported Import Formats
 - CSV transaction imports via explicit column mapping (`import-csv`)
 - Adapter-based imports (`--adapter lloyds|barclays|semicolon_generic`)
@@ -259,4 +271,4 @@ Expected generated files are written to the isolated workspace, including:
 
 ## Next Backlog Item
 - MVP and prioritized backlog items `01` through `18` are complete.
-- Next implementation phase 2 in progress: Workstream 1, 2, and 3 complete; Workstream 4 next.
+- Next implementation phase 2 in progress: Workstream 1, 2, 3, and 4 complete; Workstream 5 next.

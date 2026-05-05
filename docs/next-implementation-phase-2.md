@@ -18,7 +18,7 @@ This phase focuses on moving integration readiness scaffolding toward controlled
 - Workstream 1 - HMRC Sandbox Adapter Implementation: Completed (2026-05-05)
 - Workstream 2 - Open Banking Sandbox Adapter Implementation: Completed (2026-05-05)
 - Workstream 3 - Integration Observability and Retry Controls: Completed (2026-05-05)
-- Workstream 4 - Sandbox-Only Opt-In E2E Integration Smoke: Pending
+- Workstream 4 - Sandbox-Only Opt-In E2E Integration Smoke: Completed (2026-05-05)
 - Workstream 5 - Release Hardening for Sandbox Beta: Pending
 
 ## Phase Objectives
