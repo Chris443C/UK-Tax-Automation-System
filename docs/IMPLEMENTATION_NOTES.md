@@ -537,3 +537,24 @@
 
 ### Notes
 - Advanced automation remains transparent and local/offline by default.
+
+## 2026-05-05 - Post-Backlog Hardening
+
+### Scope
+- Dependency vulnerability remediation and documentation accuracy cleanup after backlog completion.
+
+### Code Changes
+- Updated dependency floor in `pyproject.toml`:
+  - `python-dotenv>=1.2.2`
+- Updated `README.md`:
+  - corrected known limitations to reflect implemented document/matching/categorisation/export features
+  - clarified remaining limitations (offline integration scaffolds and OCR quality dependency)
+  - kept `pip_audit` as a standard validation command
+
+### Validation Evidence
+- Full tests: `python -m pytest -q` (pass)
+- Compile check: `python -m compileall src migrations tests` (pass)
+- Dependency audit: `python -m pip_audit` (pass, no known vulnerabilities)
+
+### Notes
+- No JavaScript lockfiles were found in the repository, so CVE Lite checks are not applicable.

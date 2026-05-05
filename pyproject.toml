@@ -5,7 +5,7 @@ dependencies = [
     "pandas",
     "pydantic",
     "pyyaml",
-    "python-dotenv",
+    "python-dotenv>=1.2.2",
     "pdfplumber",
     "httpx"
 ]

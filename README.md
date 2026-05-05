@@ -161,10 +161,11 @@ python -m uk_accounting list-transactions --limit 50
 ## Testing and Validation Commands
 - `python -m pytest -q`
 - `python -m compileall src migrations tests`
-- `python -m pip_audit` (when installed)
+- `python -m pip_audit`
 
 ## Known Limitations
-- Document intake/matching/categorisation/exports are pending
+- HMRC/Open Banking flows are offline scaffolds and do not perform live submissions by default
+- OCR quality depends on optional local OCR tooling and image quality
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
