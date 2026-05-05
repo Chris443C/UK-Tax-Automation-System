@@ -704,3 +704,169 @@
 
 ### Notes
 - Sandbox CI gate stays credential-safe and synthetic-only.
+
+## 2026-05-05 - Phase 2 Workstream 1: HMRC Sandbox Adapter Implementation
+
+### Scope
+- Replace HMRC sandbox sync stubs with a structured adapter path while preserving mock defaults and dry-run/live safety gates.
+
+### Code and Documentation Changes
+- Added:
+  - `src/uk_accounting/engine/hmrc/sandbox_client.py`
+    - `HMRCSandboxClient` protocol
+    - request/response mapping helpers
+    - `StaticHMRCSandboxClient` offline-safe adapter
+- Updated:
+  - `src/uk_accounting/engine/hmrc/vat_integration.py`
+    - sandbox sync routed through adapter layer
+    - live sync gated by `UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC`
+    - mock default behavior retained
+    - dry-run submission behavior retained
+- Added tests:
+  - `tests/test_hmrc_sandbox_adapter.py`
+- Updated docs:
+  - `README.md`
+  - `docs/hmrc-vat-integration.md`
+  - `docs/integration-readiness-runbook.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_hmrc_sandbox_adapter.py tests/test_hmrc_vat_integration.py tests/test_cli_hmrc_vat.py tests/test_integration_readiness.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- No credential values are emitted in HMRC sync/submission payloads.
+
+## 2026-05-05 - Phase 2 Workstream 2: Open Banking Sandbox Adapter Implementation
+
+### Scope
+- Replace Open Banking sandbox status stubs with adapter-backed handshake/status and deterministic payload mapping into normalized transaction import flow.
+
+### Code and Documentation Changes
+- Added:
+  - `src/uk_accounting/engine/open_banking/sandbox_connector.py`
+  - `src/uk_accounting/engine/open_banking/__init__.py`
+  - `tests/fixtures/open_banking/sandbox_payload.json`
+  - `tests/test_open_banking_sandbox_adapter.py`
+- Updated:
+  - `src/uk_accounting/engine/automation/advanced.py`
+    - adapter-backed handshake/status path
+    - deterministic import flow via `import_open_banking_transactions`
+    - live connect/import gates
+  - `src/uk_accounting/cli/main.py`
+    - `automation-open-banking-import --mode`
+  - related integration and CLI tests
+- Updated docs:
+  - `README.md`
+  - `docs/advanced-automation.md`
+  - `docs/integration-readiness-runbook.md`
+  - `docs/testing-strategy.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_open_banking_sandbox_adapter.py tests/test_advanced_automation.py tests/test_cli_advanced_automation.py tests/test_integration_readiness.py tests/test_csv_import_and_query.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Default tests remain credential-free and offline-safe.
+
+## 2026-05-05 - Phase 2 Workstream 3: Integration Observability and Retry Controls
+
+### Scope
+- Add auditable integration run logging, deterministic retry controls, idempotency safeguards, and health summary output.
+
+### Code and Documentation Changes
+- Added migration:
+  - `migrations/sql/006_integration_observability.sql`
+- Added:
+  - `src/uk_accounting/engine/integrations/observability.py`
+  - integration event logging and health summary helpers
+  - deterministic retry executor and failure classification
+  - idempotency key/result helpers
+- Updated:
+  - `src/uk_accounting/engine/hmrc/vat_integration.py`
+    - run-event logging and classification
+    - sandbox sync retries
+    - duplicate submission prevention by idempotency key
+  - `src/uk_accounting/engine/automation/advanced.py`
+    - Open Banking status/import observability and retries
+  - `src/uk_accounting/engine/dashboards/operations.py`
+    - integration health dashboard view
+  - `src/uk_accounting/cli/main.py`
+    - `dashboard-integrations` command
+- Added tests:
+  - `tests/test_integration_observability.py`
+  - updates to dashboard/CLI/integration tests
+- Updated docs:
+  - `README.md`
+  - `docs/integration-readiness-runbook.md`
+  - `docs/integration-observability.md`
+  - `docs/testing-strategy.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_integration_observability.py tests/test_hmrc_vat_integration.py tests/test_open_banking_sandbox_adapter.py tests/test_integration_readiness.py tests/test_dashboards.py tests/test_cli_dashboards_rules.py tests/test_cli_hmrc_vat.py tests/test_cli_advanced_automation.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Integration events intentionally store redacted operational metadata only.
+
+## 2026-05-05 - Phase 2 Workstream 4: Sandbox-Only Opt-In E2E Integration Smoke
+
+### Scope
+- Add explicit opt-in sandbox integration smoke coverage for HMRC and Open Banking adapter flows.
+
+### Code and Documentation Changes
+- Added:
+  - `scripts/integration-sandbox-smoke.ps1`
+  - `tests/test_integration_sandbox_smoke.py`
+  - `docs/integration-sandbox-smoke.md`
+- Updated:
+  - `pytest.ini` marker registration for `integration_sandbox_smoke`
+  - `README.md`
+  - `docs/testing-strategy.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_integration_sandbox_smoke.py tests/test_hmrc_vat_integration.py tests/test_open_banking_sandbox_adapter.py`
+- Opt-in marker test: `UK_ACCOUNTING_ENABLE_SANDBOX_SMOKE=1 python -m pytest -q -m integration_sandbox_smoke tests/test_integration_sandbox_smoke.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Sandbox smoke runner is explicitly disabled unless opt-in enablement is provided.
+
+## 2026-05-05 - Phase 2 Workstream 5: Release Hardening for Sandbox Beta
+
+### Scope
+- Finalize operator-actionable release hardening docs for sandbox beta operation, rollback, and guardrails.
+
+### Code and Documentation Changes
+- Updated:
+  - `docs/integration-readiness-runbook.md` (failure/recovery playbooks)
+  - `README.md` (known limitations, guardrails, documentation links)
+  - `docs/next-implementation-phase-2.md` (phase completion status)
+- Added:
+  - `docs/sandbox-beta-release-checklist.md`
+  - `docs/sandbox-beta-rollback-drill.md`
+  - `docs/sandbox-beta-release-notes-template.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Release hardening content preserves explicit opt-in and mock-default safety posture.

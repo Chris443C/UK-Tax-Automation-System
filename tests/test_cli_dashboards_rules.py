@@ -15,7 +15,9 @@ from uk_accounting.cli.main import (
     command_counterparty_rules_upsert,
     command_dashboard_exports,
     command_dashboard_filings,
+    command_dashboard_integrations,
     command_dashboard_unresolved,
+    command_hmrc_vat_sync,
     command_refresh_review_queue,
 )
 
@@ -52,6 +54,13 @@ def test_cli_dashboards_and_rule_editor(monkeypatch: pytest.MonkeyPatch, tmp_pat
     assert command_dashboard_filings() == 0
     filing_payload = json.loads(capsys.readouterr().out)
     assert filing_payload["status_counts"]
+
+    assert command_hmrc_vat_sync(Namespace(mode=None)) == 0
+    capsys.readouterr()
+
+    assert command_dashboard_integrations() == 0
+    integration_payload = json.loads(capsys.readouterr().out)
+    assert integration_payload["status_counts"]
 
     assert command_dashboard_exports(Namespace(output_dir=str(export_dir))) == 0
     export_payload = json.loads(capsys.readouterr().out)

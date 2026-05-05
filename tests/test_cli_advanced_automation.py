@@ -10,6 +10,7 @@ import pytest
 from tests.test_matching_pipeline import add_transaction, setup_db
 from uk_accounting.cli.main import (
     command_automation_anomaly_scan,
+    command_automation_open_banking_import,
     command_automation_open_banking_mock_transactions,
     command_automation_open_banking_status,
     command_automation_question_pack,
@@ -45,6 +46,10 @@ def test_cli_advanced_automation(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     assert command_automation_open_banking_mock_transactions() == 0
     mock_payload = json.loads(capsys.readouterr().out)
     assert mock_payload["count"] == 2
+
+    assert command_automation_open_banking_import(Namespace(mode="mock")) == 0
+    import_payload = json.loads(capsys.readouterr().out)
+    assert import_payload["normalized_inserted"] == 2
 
     assert command_automation_anomaly_scan() == 0
     anomaly_payload = json.loads(capsys.readouterr().out)

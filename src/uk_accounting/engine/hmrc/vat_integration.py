@@ -5,8 +5,20 @@ import os
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
+from uk_accounting.engine.hmrc.sandbox_client import (
+    HMRCSandboxClient,
+    HMRCSandboxFetchRequest,
+    StaticHMRCSandboxClient,
+)
+from uk_accounting.engine.integrations.observability import (
+    execute_with_retry,
+    fetch_idempotency_result,
+    log_integration_run_event,
+    make_idempotency_key,
+    store_idempotency_result,
+)
 from uk_accounting.engine.integrations.readiness import require_credentials, resolve_integration_mode
 from uk_accounting.storage.sqlite import connection
 
@@ -53,7 +65,7 @@ def sync_hmrc_vat_obligations(
     obligations: list[dict[str, str]] | None = None,
     *,
     mode: str | None = None,
-    sandbox_fetcher: Callable[[], list[dict[str, str]]] | None = None,
+    sandbox_client: HMRCSandboxClient | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     resolved_mode = resolve_integration_mode(
@@ -62,18 +74,77 @@ def sync_hmrc_vat_obligations(
         default_mode="mock",
     )
     environment = environ or os.environ
+    idempotency_key = make_idempotency_key("hmrc", "vat_sync", resolved_mode)
     credential_info: dict[str, str] = {}
     if resolved_mode in {"sandbox", "live"}:
         credential_info = require_credentials(provider="hmrc", mode=resolved_mode, environ=environment)
 
     if obligations is not None:
         rows = obligations
+        retry_attempts = 1
+        backoff_schedule: list[float] = []
     elif resolved_mode == "mock":
         rows = mock_vat_obligations()
+        retry_attempts = 1
+        backoff_schedule = []
     elif resolved_mode == "sandbox":
-        rows = sandbox_fetcher() if sandbox_fetcher is not None else mock_sandbox_vat_obligations()
+        client = sandbox_client or StaticHMRCSandboxClient()
+        retry_outcome = execute_with_retry(
+            lambda: client.fetch_vat_obligations(HMRCSandboxFetchRequest()),
+            max_attempts=3,
+        )
+        retry_attempts = retry_outcome.attempts
+        backoff_schedule = retry_outcome.backoff_seconds
+        if not retry_outcome.success:
+            run_event_id = log_integration_run_event(
+                db_path,
+                provider="hmrc",
+                operation="vat_sync",
+                mode=resolved_mode,
+                status="failed",
+                attempts=retry_attempts,
+                max_attempts=3,
+                backoff_seconds=backoff_schedule,
+                idempotency_key=idempotency_key,
+                failure_classification=retry_outcome.failure_classification,
+                message="Sandbox sync failed in adapter path.",
+            )
+            return {
+                "obligations_synced": 0,
+                "mode": resolved_mode,
+                "credential_state": credential_info,
+                "idempotency_key": idempotency_key,
+                "run_event_id": run_event_id,
+                "failure_classification": retry_outcome.failure_classification,
+            }
+        rows = retry_outcome.result
     else:
+        if environment.get("UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC") != "1":
+            run_event_id = log_integration_run_event(
+                db_path,
+                provider="hmrc",
+                operation="vat_sync",
+                mode=resolved_mode,
+                status="blocked",
+                attempts=1,
+                max_attempts=1,
+                backoff_seconds=[],
+                idempotency_key=idempotency_key,
+                failure_classification="gate_blocked",
+                message="Live HMRC sync gate blocked.",
+            )
+            return {
+                "obligations_synced": 0,
+                "mode": resolved_mode,
+                "credential_state": credential_info,
+                "disabled": True,
+                "reason": "Live HMRC sync is gated. Set UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC=1 to allow.",
+                "idempotency_key": idempotency_key,
+                "run_event_id": run_event_id,
+            }
         rows = mock_sandbox_vat_obligations()
+        retry_attempts = 1
+        backoff_schedule = []
 
     synced = 0
     with connection(db_path) as conn:
@@ -107,11 +178,38 @@ def sync_hmrc_vat_obligations(
                     ),
                 )
                 synced += 1
-    return {
+    payload = {
         "obligations_synced": synced,
         "mode": resolved_mode,
         "credential_state": credential_info,
+        "idempotency_key": idempotency_key,
+        "retry_attempts": retry_attempts,
+        "retry_backoff_seconds": backoff_schedule,
     }
+    run_event_id = log_integration_run_event(
+        db_path,
+        provider="hmrc",
+        operation="vat_sync",
+        mode=resolved_mode,
+        status="success",
+        attempts=retry_attempts,
+        max_attempts=3 if resolved_mode == "sandbox" else 1,
+        backoff_seconds=backoff_schedule,
+        idempotency_key=idempotency_key,
+        message="HMRC VAT sync completed.",
+        metadata={"obligations_synced": synced},
+    )
+    payload["run_event_id"] = run_event_id
+    store_idempotency_result(
+        db_path,
+        idempotency_key=idempotency_key,
+        provider="hmrc",
+        operation="vat_sync",
+        mode=resolved_mode,
+        status="success",
+        result=payload,
+    )
+    return payload
 
 
 def hmrc_vat_status(db_path: str | Path) -> list[dict[str, Any]]:
@@ -151,35 +249,106 @@ def submit_vat_return(
         default_mode="mock",
     )
     environment = environ or os.environ
+    idempotency_key = make_idempotency_key("hmrc", "vat_submit", resolved_mode, obligation_id)
     credential_info: dict[str, str] = {}
     if resolved_mode in {"sandbox", "live"}:
         credential_info = require_credentials(provider="hmrc", mode=resolved_mode, environ=environment)
 
+    existing = fetch_idempotency_result(db_path, idempotency_key)
+    if existing and existing.get("status") == "success":
+        run_event_id = log_integration_run_event(
+            db_path,
+            provider="hmrc",
+            operation="vat_submit",
+            mode=resolved_mode,
+            status="blocked",
+            attempts=1,
+            max_attempts=1,
+            backoff_seconds=[],
+            idempotency_key=idempotency_key,
+            failure_classification="duplicate_blocked",
+            message="Duplicate submission prevented by idempotency key.",
+        )
+        return {
+            "submitted": False,
+            "dry_run": False,
+            "reason": "Duplicate submission prevented by idempotency safeguard.",
+            "mode": resolved_mode,
+            "credential_state": credential_info,
+            "idempotency_key": idempotency_key,
+            "run_event_id": run_event_id,
+        }
+
     if not confirm:
+        run_event_id = log_integration_run_event(
+            db_path,
+            provider="hmrc",
+            operation="vat_submit",
+            mode=resolved_mode,
+            status="blocked",
+            attempts=1,
+            max_attempts=1,
+            backoff_seconds=[],
+            idempotency_key=idempotency_key,
+            failure_classification="confirmation_required",
+            message="HMRC submit blocked until confirm flag is set.",
+        )
         return {
             "submitted": False,
             "reason": "Submission blocked. Re-run with explicit confirm flag.",
             "mode": resolved_mode,
             "dry_run": False,
             "credential_state": credential_info,
+            "idempotency_key": idempotency_key,
+            "run_event_id": run_event_id,
         }
 
     if resolved_mode in {"sandbox", "live"} and not execute_submission:
+        run_event_id = log_integration_run_event(
+            db_path,
+            provider="hmrc",
+            operation="vat_submit",
+            mode=resolved_mode,
+            status="blocked",
+            attempts=1,
+            max_attempts=1,
+            backoff_seconds=[],
+            idempotency_key=idempotency_key,
+            failure_classification="dry_run_only",
+            message="HMRC submit remained in dry-run mode.",
+        )
         return {
             "submitted": False,
             "dry_run": True,
             "reason": "Dry-run only. Re-run with --execute-submission for submission workflow.",
             "mode": resolved_mode,
             "credential_state": credential_info,
+            "idempotency_key": idempotency_key,
+            "run_event_id": run_event_id,
         }
 
     if resolved_mode == "live" and environment.get("UK_ACCOUNTING_HMRC_ALLOW_LIVE_SUBMISSION") != "1":
+        run_event_id = log_integration_run_event(
+            db_path,
+            provider="hmrc",
+            operation="vat_submit",
+            mode=resolved_mode,
+            status="blocked",
+            attempts=1,
+            max_attempts=1,
+            backoff_seconds=[],
+            idempotency_key=idempotency_key,
+            failure_classification="gate_blocked",
+            message="HMRC live submission gate blocked.",
+        )
         return {
             "submitted": False,
             "dry_run": False,
             "reason": "Live submission gate blocked. Set UK_ACCOUNTING_HMRC_ALLOW_LIVE_SUBMISSION=1 to allow.",
             "mode": resolved_mode,
             "credential_state": credential_info,
+            "idempotency_key": idempotency_key,
+            "run_event_id": run_event_id,
         }
 
     submitted_at = _now_iso()
@@ -199,12 +368,27 @@ def submit_vat_return(
                 (submitted_at, reference, obligation_id),
             )
             if update_cursor.rowcount == 0:
+                run_event_id = log_integration_run_event(
+                    db_path,
+                    provider="hmrc",
+                    operation="vat_submit",
+                    mode=resolved_mode,
+                    status="failed",
+                    attempts=1,
+                    max_attempts=1,
+                    backoff_seconds=[],
+                    idempotency_key=idempotency_key,
+                    failure_classification="not_found",
+                    message="HMRC obligation not found for submission.",
+                )
                 return {
                     "submitted": False,
                     "dry_run": False,
                     "reason": f"Obligation not found: {obligation_id}",
                     "mode": resolved_mode,
                     "credential_state": credential_info,
+                    "idempotency_key": idempotency_key,
+                    "run_event_id": run_event_id,
                 }
             conn.execute(
                 """
@@ -227,7 +411,7 @@ def submit_vat_return(
                 ),
             )
 
-    return {
+    payload = {
         "submitted": True,
         "obligation_id": obligation_id,
         "submitted_at": submitted_at,
@@ -235,4 +419,29 @@ def submit_vat_return(
         "mode": resolved_mode,
         "dry_run": False,
         "credential_state": credential_info,
+        "idempotency_key": idempotency_key,
     }
+    run_event_id = log_integration_run_event(
+        db_path,
+        provider="hmrc",
+        operation="vat_submit",
+        mode=resolved_mode,
+        status="success",
+        attempts=1,
+        max_attempts=1,
+        backoff_seconds=[],
+        idempotency_key=idempotency_key,
+        message="HMRC VAT submission completed.",
+        metadata={"obligation_id": obligation_id},
+    )
+    payload["run_event_id"] = run_event_id
+    store_idempotency_result(
+        db_path,
+        idempotency_key=idempotency_key,
+        provider="hmrc",
+        operation="vat_submit",
+        mode=resolved_mode,
+        status="success",
+        result=payload,
+    )
+    return payload

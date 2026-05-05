@@ -105,6 +105,7 @@ Operational dashboards:
 python -m uk_accounting dashboard-unresolved
 python -m uk_accounting dashboard-filings
 python -m uk_accounting dashboard-exports
+python -m uk_accounting dashboard-integrations
 ```
 
 HMRC VAT (offline-safe scaffold):
@@ -121,6 +122,15 @@ $env:UK_ACCOUNTING_HMRC_SANDBOX_CLIENT_ID = "sandbox-client-id"
 $env:UK_ACCOUNTING_HMRC_SANDBOX_CLIENT_SECRET = "sandbox-client-secret"
 python -m uk_accounting hmrc-vat-sync --mode sandbox
 python -m uk_accounting hmrc-vat-submit --obligation-id hmrc-q1-2026 --submitted-by operator --confirm --mode sandbox
+```
+
+HMRC live sync/submit remain gated by default:
+```powershell
+$env:UK_ACCOUNTING_HMRC_MODE = "live"
+$env:UK_ACCOUNTING_HMRC_LIVE_CLIENT_ID = "live-client-id"
+$env:UK_ACCOUNTING_HMRC_LIVE_CLIENT_SECRET = "live-client-secret"
+python -m uk_accounting hmrc-vat-sync --mode live
+python -m uk_accounting hmrc-vat-submit --obligation-id hmrc-q1-2026 --submitted-by operator --confirm --mode live --execute-submission
 ```
 
 Year-end pack:
@@ -145,6 +155,16 @@ Open Banking readiness:
 ```powershell
 python -m uk_accounting automation-open-banking-status
 python -m uk_accounting automation-open-banking-mock-transactions
+python -m uk_accounting automation-open-banking-import --mode mock
+```
+
+Open Banking sandbox mode (adapter-backed handshake/status + import path):
+```powershell
+$env:UK_ACCOUNTING_OPEN_BANKING_MODE = "sandbox"
+$env:UK_ACCOUNTING_OPEN_BANKING_SANDBOX_CLIENT_ID = "sandbox-client-id"
+$env:UK_ACCOUNTING_OPEN_BANKING_SANDBOX_CLIENT_SECRET = "sandbox-client-secret"
+python -m uk_accounting automation-open-banking-status
+python -m uk_accounting automation-open-banking-import --mode sandbox
 ```
 
 List transactions:
@@ -186,6 +206,18 @@ Expected generated files are written to the isolated workspace, including:
 - `05-deliverables/exports/financial_overview.json`
 - `05-deliverables/exports/unresolved_items.json`
 - `05-deliverables/smoke_summary.json`
+
+## Sandbox Integration Smoke
+Opt-in integration smoke runner (disabled by default):
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\integration-sandbox-smoke.ps1 -EnableSandboxSmoke
+```
+
+Opt-in marker tests:
+```powershell
+$env:UK_ACCOUNTING_ENABLE_SANDBOX_SMOKE = "1"
+python -m pytest -q -m integration_sandbox_smoke
+```
 
 ## Supported Import Formats
 - CSV transaction imports via explicit column mapping (`import-csv`)
@@ -230,12 +262,23 @@ Expected generated files are written to the isolated workspace, including:
 
 ## Integration Runbook
 - See `docs/integration-readiness-runbook.md` for sandbox/live opt-in setup, credential environment variables, dry-run behavior, and rollback steps.
+- See `docs/integration-observability.md` for integration run events, retry policy, idempotency safeguards, and health summary usage.
+- See `docs/integration-sandbox-smoke.md` for opt-in integration smoke workflow.
+- See `docs/sandbox-beta-release-checklist.md` for release readiness validation.
+- See `docs/sandbox-beta-rollback-drill.md` for rollback and recovery drill steps.
+- See `docs/sandbox-beta-release-notes-template.md` for release-note preparation.
 
 ## Known Limitations
-- HMRC/Open Banking flows are offline scaffolds and do not perform live submissions by default
+- HMRC/Open Banking remain mock-first; sandbox adapters are controlled and live operations stay explicitly gated
 - OCR quality depends on optional local OCR tooling and image quality
 - `ruff` is not configured/installed in this environment
 
+## Operational Guardrails
+- Keep `mock` mode as default for all integrations.
+- Enable `sandbox` or `live` only with explicit operator intent and credential setup.
+- Keep live gates disabled by default unless release sign-off is complete.
+- Never store or print credential values in logs, payloads, or artifacts.
+
 ## Next Backlog Item
 - MVP and prioritized backlog items `01` through `18` are complete.
-- Next implementation phase in progress: Workstream 1 (repo hygiene) complete; Workstream 2 next.
+- Next implementation phase 2 complete: Workstream 1 through Workstream 5.

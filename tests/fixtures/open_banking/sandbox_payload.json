@@ -1,0 +1,20 @@
+[
+  {
+    "externalId": "ob-sandbox-001",
+    "bookingDate": "2026-04-01",
+    "amount": "-50.25",
+    "currency": "GBP",
+    "description": "Amazon purchase",
+    "counterpartyName": "Amazon",
+    "reference": "AMZ123"
+  },
+  {
+    "externalId": "ob-sandbox-002",
+    "bookingDate": "2026-04-02",
+    "amount": "1200.00",
+    "currency": "GBP",
+    "description": "Client payment",
+    "counterpartyName": "Client Ltd",
+    "reference": "INV001"
+  }
+]
