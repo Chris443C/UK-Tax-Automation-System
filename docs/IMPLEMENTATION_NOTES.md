@@ -558,3 +558,25 @@
 
 ### Notes
 - No JavaScript lockfiles were found in the repository, so CVE Lite checks are not applicable.
+
+## 2026-05-05 - CI Validation Workflow
+
+### Scope
+- Add automated validation in GitHub Actions aligned with local test and audit commands.
+
+### Code Changes
+- Added `.github/workflows/ci.yml`:
+  - Python 3.13 setup
+  - editable install of project dependencies
+  - `pytest` regression suite
+  - compile-time validation
+  - dependency vulnerability audit
+- Updated `README.md` with CI workflow details.
+
+### Validation Evidence
+- Full tests: `python -m pytest -q` (pass)
+- Compile check: `python -m compileall src migrations tests` (pass)
+- Dependency audit: `python -m pip_audit` (pass)
+
+### Notes
+- Workflow remains local-first/offline-safe in application logic and does not require integration credentials.

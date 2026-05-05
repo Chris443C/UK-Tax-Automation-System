@@ -163,6 +163,12 @@ python -m uk_accounting list-transactions --limit 50
 - `python -m compileall src migrations tests`
 - `python -m pip_audit`
 
+## CI Validation
+- GitHub Actions workflow `.github/workflows/ci.yml` runs:
+  - `python -m pytest -q`
+  - `python -m compileall src migrations tests`
+  - `python -m pip_audit`
+
 ## Known Limitations
 - HMRC/Open Banking flows are offline scaffolds and do not perform live submissions by default
 - OCR quality depends on optional local OCR tooling and image quality
