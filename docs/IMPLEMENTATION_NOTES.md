@@ -739,3 +739,39 @@
 
 ### Notes
 - No credential values are emitted in HMRC sync/submission payloads.
+
+## 2026-05-05 - Phase 2 Workstream 2: Open Banking Sandbox Adapter Implementation
+
+### Scope
+- Replace Open Banking sandbox status stubs with adapter-backed handshake/status and deterministic payload mapping into normalized transaction import flow.
+
+### Code and Documentation Changes
+- Added:
+  - `src/uk_accounting/engine/open_banking/sandbox_connector.py`
+  - `src/uk_accounting/engine/open_banking/__init__.py`
+  - `tests/fixtures/open_banking/sandbox_payload.json`
+  - `tests/test_open_banking_sandbox_adapter.py`
+- Updated:
+  - `src/uk_accounting/engine/automation/advanced.py`
+    - adapter-backed handshake/status path
+    - deterministic import flow via `import_open_banking_transactions`
+    - live connect/import gates
+  - `src/uk_accounting/cli/main.py`
+    - `automation-open-banking-import --mode`
+  - related integration and CLI tests
+- Updated docs:
+  - `README.md`
+  - `docs/advanced-automation.md`
+  - `docs/integration-readiness-runbook.md`
+  - `docs/testing-strategy.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_open_banking_sandbox_adapter.py tests/test_advanced_automation.py tests/test_cli_advanced_automation.py tests/test_integration_readiness.py tests/test_csv_import_and_query.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Default tests remain credential-free and offline-safe.

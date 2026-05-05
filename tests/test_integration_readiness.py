@@ -53,6 +53,18 @@ def test_hmrc_live_submission_gate_blocks_without_flag(tmp_path: Path) -> None:
     assert "ALLOW_LIVE_SUBMISSION" in payload["reason"]
 
 
+def test_open_banking_live_connect_gate_blocks_without_flag() -> None:
+    payload = open_banking_connector_status(
+        mode="live",
+        environ={
+            "UK_ACCOUNTING_OPEN_BANKING_LIVE_CLIENT_ID": "live-id",
+            "UK_ACCOUNTING_OPEN_BANKING_LIVE_CLIENT_SECRET": "live-secret",
+        },
+    )
+    assert payload[0]["mode"] == "live"
+    assert payload[0]["status"] == "disabled"
+
+
 def test_cli_hmrc_sync_and_submit_fail_safely_on_missing_sandbox_credentials(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

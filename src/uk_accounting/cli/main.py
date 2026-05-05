@@ -45,6 +45,7 @@ from uk_accounting.engine.payroll.support import ensure_fps_eps_reminders, impor
 from uk_accounting.engine.sole_trader.mtd_it import enable_sole_trader_mode, prepare_mtd_it_updates
 from uk_accounting.engine.automation.advanced import (
     generate_accountant_question_pack,
+    import_open_banking_transactions,
     mock_open_banking_transactions,
     open_banking_connector_status,
     run_anomaly_scan,
@@ -179,6 +180,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional output directory override. Defaults to <workspace>/05-deliverables/year-end/mtd-it.",
     )
     subparsers.add_parser("automation-open-banking-status", help="Show open banking connector scaffold status.")
+    ob_import = subparsers.add_parser(
+        "automation-open-banking-import",
+        help="Import deterministic open banking sandbox payloads through normalized transaction flow.",
+    )
+    ob_import.add_argument("--mode", choices=["mock", "sandbox", "live"], help="Integration mode override.")
     subparsers.add_parser("automation-open-banking-mock-transactions", help="Show deterministic mock open banking transaction fixture payloads.")
     subparsers.add_parser("automation-anomaly-scan", help="Run anomaly detection scan and signal generation.")
     subparsers.add_parser("automation-reference-suggestions", help="Generate smarter reference match suggestions.")
@@ -724,6 +730,17 @@ def command_automation_open_banking_status() -> int:
     return 0
 
 
+def command_automation_open_banking_import(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    ensure_standard_subdirs(settings.workspace)
+    try:
+        payload = import_open_banking_transactions(settings.db_path, mode=args.mode)
+    except IntegrationConfigError as exc:
+        return fail_cli(str(exc))
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def command_automation_open_banking_mock_transactions() -> int:
     payload = {
         "count": len(mock_open_banking_transactions()),
@@ -852,6 +869,9 @@ def main() -> int:
 
     if args.command == "automation-open-banking-status":
         return command_automation_open_banking_status()
+
+    if args.command == "automation-open-banking-import":
+        return command_automation_open_banking_import(args)
 
     if args.command == "automation-open-banking-mock-transactions":
         return command_automation_open_banking_mock_transactions()

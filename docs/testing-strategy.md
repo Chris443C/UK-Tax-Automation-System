@@ -15,6 +15,7 @@
 - Negative-path CLI behavior and missing/invalid input handling
 - Source-tree import hygiene for canonical package usage
 - Operator end-to-end smoke flow via PowerShell script wrapper (`tests/test_operator_smoke_script.py`)
+- Open Banking sandbox adapter handshake and deterministic payload-to-normalized mapping
 
 ## Fixture Policy
 - Use synthetic fixtures in `tests/fixtures/`.

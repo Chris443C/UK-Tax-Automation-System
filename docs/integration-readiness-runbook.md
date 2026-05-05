@@ -26,6 +26,8 @@ Open Banking mode:
 - `UK_ACCOUNTING_OPEN_BANKING_SANDBOX_CLIENT_SECRET`
 - `UK_ACCOUNTING_OPEN_BANKING_LIVE_CLIENT_ID`
 - `UK_ACCOUNTING_OPEN_BANKING_LIVE_CLIENT_SECRET`
+- `UK_ACCOUNTING_OPEN_BANKING_ALLOW_LIVE_CONNECT` (`1` to allow live connector status handshake path)
+- `UK_ACCOUNTING_OPEN_BANKING_ALLOW_LIVE_IMPORT` (`1` to allow live import workflow)
 
 Sandbox test opt-in:
 - `UK_ACCOUNTING_ENABLE_SANDBOX_TESTS=1`
@@ -63,12 +65,19 @@ Open Banking deterministic mock transaction fixture:
 python -m uk_accounting automation-open-banking-mock-transactions
 ```
 
+Open Banking deterministic import path:
+```powershell
+python -m uk_accounting automation-open-banking-import --mode mock
+python -m uk_accounting automation-open-banking-import --mode sandbox
+```
+
 ## Safety Controls
 - Default mode remains `mock`.
 - No default test path requires external credentials.
 - Sandbox/live execution requires explicit mode opt-in and credential presence.
 - Live HMRC sync requires explicit gate (`UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC=1`).
 - Live HMRC submission requires explicit gate (`UK_ACCOUNTING_HMRC_ALLOW_LIVE_SUBMISSION=1`).
+- Live Open Banking connect/import paths require explicit allow gates.
 - No secret values in logs/payloads/artifacts.
 
 ## Rollback

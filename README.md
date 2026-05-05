@@ -154,6 +154,16 @@ Open Banking readiness:
 ```powershell
 python -m uk_accounting automation-open-banking-status
 python -m uk_accounting automation-open-banking-mock-transactions
+python -m uk_accounting automation-open-banking-import --mode mock
+```
+
+Open Banking sandbox mode (adapter-backed handshake/status + import path):
+```powershell
+$env:UK_ACCOUNTING_OPEN_BANKING_MODE = "sandbox"
+$env:UK_ACCOUNTING_OPEN_BANKING_SANDBOX_CLIENT_ID = "sandbox-client-id"
+$env:UK_ACCOUNTING_OPEN_BANKING_SANDBOX_CLIENT_SECRET = "sandbox-client-secret"
+python -m uk_accounting automation-open-banking-status
+python -m uk_accounting automation-open-banking-import --mode sandbox
 ```
 
 List transactions:
@@ -247,4 +257,4 @@ Expected generated files are written to the isolated workspace, including:
 
 ## Next Backlog Item
 - MVP and prioritized backlog items `01` through `18` are complete.
-- Next implementation phase 2 in progress: Workstream 1 (HMRC sandbox adapter) complete; Workstream 2 next.
+- Next implementation phase 2 in progress: Workstream 1 and Workstream 2 complete; Workstream 3 next.
