@@ -123,6 +123,15 @@ python -m uk_accounting hmrc-vat-sync --mode sandbox
 python -m uk_accounting hmrc-vat-submit --obligation-id hmrc-q1-2026 --submitted-by operator --confirm --mode sandbox
 ```
 
+HMRC live sync/submit remain gated by default:
+```powershell
+$env:UK_ACCOUNTING_HMRC_MODE = "live"
+$env:UK_ACCOUNTING_HMRC_LIVE_CLIENT_ID = "live-client-id"
+$env:UK_ACCOUNTING_HMRC_LIVE_CLIENT_SECRET = "live-client-secret"
+python -m uk_accounting hmrc-vat-sync --mode live
+python -m uk_accounting hmrc-vat-submit --obligation-id hmrc-q1-2026 --submitted-by operator --confirm --mode live --execute-submission
+```
+
 Year-end pack:
 ```powershell
 python -m uk_accounting year-end-pack
@@ -232,10 +241,10 @@ Expected generated files are written to the isolated workspace, including:
 - See `docs/integration-readiness-runbook.md` for sandbox/live opt-in setup, credential environment variables, dry-run behavior, and rollback steps.
 
 ## Known Limitations
-- HMRC/Open Banking flows are offline scaffolds and do not perform live submissions by default
+- HMRC/Open Banking remain mock-first; sandbox adapters are controlled and live operations stay explicitly gated
 - OCR quality depends on optional local OCR tooling and image quality
 - `ruff` is not configured/installed in this environment
 
 ## Next Backlog Item
 - MVP and prioritized backlog items `01` through `18` are complete.
-- Next implementation phase in progress: Workstream 1 (repo hygiene) complete; Workstream 2 next.
+- Next implementation phase 2 in progress: Workstream 1 (HMRC sandbox adapter) complete; Workstream 2 next.

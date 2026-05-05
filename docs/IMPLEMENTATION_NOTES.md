@@ -704,3 +704,38 @@
 
 ### Notes
 - Sandbox CI gate stays credential-safe and synthetic-only.
+
+## 2026-05-05 - Phase 2 Workstream 1: HMRC Sandbox Adapter Implementation
+
+### Scope
+- Replace HMRC sandbox sync stubs with a structured adapter path while preserving mock defaults and dry-run/live safety gates.
+
+### Code and Documentation Changes
+- Added:
+  - `src/uk_accounting/engine/hmrc/sandbox_client.py`
+    - `HMRCSandboxClient` protocol
+    - request/response mapping helpers
+    - `StaticHMRCSandboxClient` offline-safe adapter
+- Updated:
+  - `src/uk_accounting/engine/hmrc/vat_integration.py`
+    - sandbox sync routed through adapter layer
+    - live sync gated by `UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC`
+    - mock default behavior retained
+    - dry-run submission behavior retained
+- Added tests:
+  - `tests/test_hmrc_sandbox_adapter.py`
+- Updated docs:
+  - `README.md`
+  - `docs/hmrc-vat-integration.md`
+  - `docs/integration-readiness-runbook.md`
+  - `docs/next-implementation-phase-2.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_hmrc_sandbox_adapter.py tests/test_hmrc_vat_integration.py tests/test_cli_hmrc_vat.py tests/test_integration_readiness.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- No credential values are emitted in HMRC sync/submission payloads.

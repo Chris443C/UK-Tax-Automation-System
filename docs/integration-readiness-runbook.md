@@ -17,6 +17,7 @@ HMRC mode:
 - `UK_ACCOUNTING_HMRC_SANDBOX_CLIENT_SECRET`
 - `UK_ACCOUNTING_HMRC_LIVE_CLIENT_ID`
 - `UK_ACCOUNTING_HMRC_LIVE_CLIENT_SECRET`
+- `UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC` (`1` to allow live sync workflow)
 - `UK_ACCOUNTING_HMRC_ALLOW_LIVE_SUBMISSION` (`1` to allow live submission workflow)
 
 Open Banking mode:
@@ -38,6 +39,9 @@ HMRC sync:
 ```powershell
 python -m uk_accounting hmrc-vat-sync --mode sandbox
 ```
+
+HMRC sync records are mapped through the sandbox adapter into internal obligations with source:
+- `hmrc_sandbox_adapter`
 
 HMRC submission dry-run (default for sandbox/live):
 ```powershell
@@ -63,6 +67,7 @@ python -m uk_accounting automation-open-banking-mock-transactions
 - Default mode remains `mock`.
 - No default test path requires external credentials.
 - Sandbox/live execution requires explicit mode opt-in and credential presence.
+- Live HMRC sync requires explicit gate (`UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC=1`).
 - Live HMRC submission requires explicit gate (`UK_ACCOUNTING_HMRC_ALLOW_LIVE_SUBMISSION=1`).
 - No secret values in logs/payloads/artifacts.
 

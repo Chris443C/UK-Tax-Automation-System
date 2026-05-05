@@ -5,8 +5,13 @@ import os
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
+from uk_accounting.engine.hmrc.sandbox_client import (
+    HMRCSandboxClient,
+    HMRCSandboxFetchRequest,
+    StaticHMRCSandboxClient,
+)
 from uk_accounting.engine.integrations.readiness import require_credentials, resolve_integration_mode
 from uk_accounting.storage.sqlite import connection
 
@@ -53,7 +58,7 @@ def sync_hmrc_vat_obligations(
     obligations: list[dict[str, str]] | None = None,
     *,
     mode: str | None = None,
-    sandbox_fetcher: Callable[[], list[dict[str, str]]] | None = None,
+    sandbox_client: HMRCSandboxClient | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     resolved_mode = resolve_integration_mode(
@@ -71,8 +76,17 @@ def sync_hmrc_vat_obligations(
     elif resolved_mode == "mock":
         rows = mock_vat_obligations()
     elif resolved_mode == "sandbox":
-        rows = sandbox_fetcher() if sandbox_fetcher is not None else mock_sandbox_vat_obligations()
+        client = sandbox_client or StaticHMRCSandboxClient()
+        rows = client.fetch_vat_obligations(HMRCSandboxFetchRequest())
     else:
+        if environment.get("UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC") != "1":
+            return {
+                "obligations_synced": 0,
+                "mode": resolved_mode,
+                "credential_state": credential_info,
+                "disabled": True,
+                "reason": "Live HMRC sync is gated. Set UK_ACCOUNTING_HMRC_ALLOW_LIVE_SYNC=1 to allow.",
+            }
         rows = mock_sandbox_vat_obligations()
 
     synced = 0
