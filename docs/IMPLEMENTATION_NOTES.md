@@ -846,3 +846,27 @@
 
 ### Notes
 - Sandbox smoke runner is explicitly disabled unless opt-in enablement is provided.
+
+## 2026-05-05 - Phase 2 Workstream 5: Release Hardening for Sandbox Beta
+
+### Scope
+- Finalize operator-actionable release hardening docs for sandbox beta operation, rollback, and guardrails.
+
+### Code and Documentation Changes
+- Updated:
+  - `docs/integration-readiness-runbook.md` (failure/recovery playbooks)
+  - `README.md` (known limitations, guardrails, documentation links)
+  - `docs/next-implementation-phase-2.md` (phase completion status)
+- Added:
+  - `docs/sandbox-beta-release-checklist.md`
+  - `docs/sandbox-beta-rollback-drill.md`
+  - `docs/sandbox-beta-release-notes-template.md`
+  - completion/review notes for this workstream
+
+### Validation Evidence
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+- Dependency audit: `python -m pip_audit`
+
+### Notes
+- Release hardening content preserves explicit opt-in and mock-default safety posture.

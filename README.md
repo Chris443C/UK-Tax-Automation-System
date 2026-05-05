@@ -263,12 +263,22 @@ python -m pytest -q -m integration_sandbox_smoke
 ## Integration Runbook
 - See `docs/integration-readiness-runbook.md` for sandbox/live opt-in setup, credential environment variables, dry-run behavior, and rollback steps.
 - See `docs/integration-observability.md` for integration run events, retry policy, idempotency safeguards, and health summary usage.
+- See `docs/integration-sandbox-smoke.md` for opt-in integration smoke workflow.
+- See `docs/sandbox-beta-release-checklist.md` for release readiness validation.
+- See `docs/sandbox-beta-rollback-drill.md` for rollback and recovery drill steps.
+- See `docs/sandbox-beta-release-notes-template.md` for release-note preparation.
 
 ## Known Limitations
 - HMRC/Open Banking remain mock-first; sandbox adapters are controlled and live operations stay explicitly gated
 - OCR quality depends on optional local OCR tooling and image quality
 - `ruff` is not configured/installed in this environment
 
+## Operational Guardrails
+- Keep `mock` mode as default for all integrations.
+- Enable `sandbox` or `live` only with explicit operator intent and credential setup.
+- Keep live gates disabled by default unless release sign-off is complete.
+- Never store or print credential values in logs, payloads, or artifacts.
+
 ## Next Backlog Item
 - MVP and prioritized backlog items `01` through `18` are complete.
-- Next implementation phase 2 in progress: Workstream 1, 2, 3, and 4 complete; Workstream 5 next.
+- Next implementation phase 2 complete: Workstream 1 through Workstream 5.
