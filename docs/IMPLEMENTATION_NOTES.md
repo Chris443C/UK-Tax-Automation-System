@@ -580,3 +580,28 @@
 
 ### Notes
 - Workflow remains local-first/offline-safe in application logic and does not require integration credentials.
+
+## 2026-05-05 - Workstream 1 (Next Phase): Clean Repo Hygiene
+
+### Scope
+- Resolve untracked hygiene files and make fixture/planning file treatment explicit and intentional.
+
+### Code and Documentation Changes
+- Removed duplicate root-level `sample.csv`.
+- Kept canonical synthetic fixture `tests/fixtures/sample.csv`.
+- Kept historical planning note `docs/review-remediation-plan.md`.
+- Added source-of-truth phase plan `docs/next-implementation-phase.md`.
+- Updated fixture policy in:
+  - `README.md`
+  - `docs/testing-strategy.md`
+- Added completion and review notes:
+  - `docs/workstream-01-repo-hygiene-completion.md`
+  - `docs/reviews/workstream-01-repo-hygiene-review-2026-05-05.md`
+
+### Validation Evidence
+- Focused tests: `python -m pytest -q tests/test_csv_import_and_query.py tests/test_cli_negative_paths.py`
+- Full tests: `python -m pytest -q`
+- Compile check: `python -m compileall src`
+
+### Notes
+- No sensitive or live financial data was found in the resolved files.

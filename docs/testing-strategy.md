@@ -17,6 +17,8 @@
 
 ## Fixture Policy
 - Use synthetic fixtures in `tests/fixtures/`.
+- Canonical CSV import fixture: `tests/fixtures/sample.csv`.
+- Avoid duplicate root-level fixture copies (for example `sample.csv` at repository root).
 - Do not commit real financial data, statements, invoices, or receipts.
 
 ## Commands

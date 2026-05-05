@@ -158,6 +158,11 @@ python -m uk_accounting list-transactions --limit 50
 - Do not commit live financial documents, credentials, DB files, or generated exports
 - Use synthetic fixtures for tests
 
+## Fixture Policy
+- Canonical synthetic transaction fixture: `tests/fixtures/sample.csv`
+- Do not use or commit duplicate root-level sample fixtures.
+- Keep all automated test fixtures under `tests/fixtures/` only.
+
 ## Testing and Validation Commands
 - `python -m pytest -q`
 - `python -m compileall src migrations tests`
@@ -176,3 +181,4 @@ python -m uk_accounting list-transactions --limit 50
 
 ## Next Backlog Item
 - MVP and prioritized backlog items `01` through `18` are complete.
+- Next implementation phase in progress: Workstream 1 (repo hygiene) complete; Workstream 2 next.
